@@ -59,7 +59,8 @@ Incluye leer/borrar códigos con confirmación, freeze frame, Modo 06, readiness
 - Idiomas base **es / it / en** en `app/src/main/res/values*/strings.xml`. Los colores ya no conservan el nombre `lince_*`: ahora son `silvia_*`.
 - Icono del usuario en todos los `mipmap-*` y adaptive icon para API 26+.
 - **Repositorio:** `https://github.com/deancavero23-ops/SilviaOBD2` (rama `main`).
-- Compilación verificada en GitHub Actions: `.github/workflows/build.yml` ejecuta los **18 tests** y genera el artifact **`SilviaOBD2-demo-debug`** con `app-debug.apk`. La copia local queda en `descargas/app-debug.apk` (carpeta ignorada por Git). Para el APK firmado de Releases falta crear el keystore de Silvia.
+- Compilación verificada en GitHub Actions: `.github/workflows/build.yml` ejecuta los **18 tests** y genera el artifact **`SilviaOBD2-demo-debug`** con `app-debug.apk`.
+- **APK firmada publicada:** [SilviaOBD2-0.1.0-demo.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/demo-v0.1/SilviaOBD2-0.1.0-demo.apk) · Release [`demo-v0.1`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/demo-v0.1). SHA-256 `8F89FF6648F63B8D15392587E147C66D28BBE2FA0FBC62474A5062255A2EC56A`. Firma verificada con `apksigner` (esquema v2, RSA 2048, certificado `CN=Silvia OBD2`). Copia local en `descargas/` (carpeta ignorada por Git).
 - **Núcleo OBD implementado en Kotlin**: inicialización ELM327, **Mode 01** (PID en vivo), **Mode 03** (DTC con catálogo local), **Mode 02** (freeze frame), **Mode 06** (contadores por cilindro), **Mode 09** (VIN) y **Mode 04** (borrado), con `ObdTransport` intercambiable.
 - `SimulatedTransport` alimenta la demo y hay **18 pruebas unitarias** (`Elm327ProtocolTest`, `Mode01ReaderTest` y `SafetyFeaturesTest`). `BluetoothElm327Transport` es el transporte Bluetooth SPP real: la app lista dispositivos vinculados, pide `BLUETOOTH_CONNECT` en Android 12+, permite probar con `ATZ` y escanear con Mode `03/02/06/09`.
 - `Mode01Reader` consulta 12 PID en una sola orden, decodifica rpm, carga, agua, trims, TPS, nivel, voltaje, MAF, O2 y caudal, y etiqueta cada valor como **OBD / CALC / GPS**. Si la ECU no responde, muestra `sin dato en esta ECU`.
@@ -68,7 +69,7 @@ Incluye leer/borrar códigos con confirmación, freeze frame, Modo 06, readiness
 - **Voz Lia + vibración** (`VoiceAlerts.kt`): prefiere la voz `Lia` (o cualquier voz italiana) del TTS del dispositivo, avisa solo cuando cambia el nivel y **nunca lee emoji ni iconos** (`VoiceText.limpiar`). Vibración distinta para crítico, preventivo y silencio en verde.
 - **Bitácora persistente** (`Bitacora.kt`): el borrado de DTC exige un diálogo de confirmación, se ejecuta en segundo plano y queda registrado (fecha, códigos y resultado) en `SharedPreferences`; se consulta con el botón «📒 Ver bitácora».
 - La UI incluye «Diagnóstico completo (simulado)»: conecta → 03 → 02 → 06 → 09 y muestra el informe. Nada se presenta como dato real.
-- Estado real: falta validar en coche, crear el keystore para el release firmado y probar la voz en un dispositivo con TTS italiano instalado.
+- Estado real: falta validar en coche con el ELM327 Bluetooth (SPP) y probar la voz en un dispositivo con TTS italiano instalado. El keystore de Silvia está cifrado en los Secrets del repo; el workflow `.github/workflows/release.yml` lo restaura, firma, verifica y publica la APK.
 
 ## Límites
 

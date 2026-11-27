@@ -2,6 +2,8 @@
 
 Equivalencia funcional con Car Scanner ELM OBD2, **reimplementada con código y diseño propios**. No se copian archivos, iconos ni textos de esa app. Aquí están todas las pantallas, botones y módulos que debe tener, más los añadidos.
 
+**Demo firmada v0.1:** [APK de Releases](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/demo-v0.1/SilviaOBD2-0.1.0-demo.apk). Firma v2 verificada con `apksigner`; aún pendiente de probar en el coche con el ELM327 Bluetooth del usuario.
+
 ## 1. Conexión y adaptador
 
 | Función de Car Scanner | Silvia OBD2 |
