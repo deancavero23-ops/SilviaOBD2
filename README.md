@@ -6,7 +6,7 @@ Sustituye al borrador `Lince Auto`. La marca pasa a ser **Silvia OBD2**, con esc
 
 ## Estado actual · v0.2
 
-- **APK firmada lista para instalar:** [SilviaOBD2-0.2.0.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.2/SilviaOBD2-0.2.0.apk) · Release [`v0.2`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.2). SHA-256 `HASH_PENDIENTE`.
+- **APK firmada lista para instalar:** [SilviaOBD2-0.2.0.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.2/SilviaOBD2-0.2.0.apk) · Release [`v0.2`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.2). SHA-256 `1DFD9AB041D684515690146E306A2A5D31A741944F6CB8C29E0805D99DC60031`.
 - Incluye menú completo de 18 secciones, Bluetooth SPP real, Mode 01/02/03/04/06/09, voz Lia, vibración, umbrales, altitud GPS, CSV y bitácora.
 - Sin adaptador conectado muestra `Sin adaptador conectado · modo demostración (datos ilustrativos)`: son datos simulados, no un fallo.
 - Para verificar en coche: emparejar `BLT` en Android → `↻ Actualizar lista` → elegir `ELM327 · <MAC>` → `▶ Probar adaptador (ATZ)` → `▶ Escanear con Bluetooth`.
@@ -67,7 +67,7 @@ Incluye leer/borrar códigos con confirmación, freeze frame, Modo 06, readiness
 - Icono del usuario en todos los `mipmap-*` y adaptive icon para API 26+.
 - **Repositorio:** `https://github.com/deancavero23-ops/SilviaOBD2` (rama `main`).
 - Compilación verificada en GitHub Actions: `.github/workflows/build.yml` ejecuta los **18 tests** y genera el artifact **`SilviaOBD2-demo-debug`** con `app-debug.apk`. La v0.2 pasó con el commit `7f60e92`.
-- **APK firmada publicada:** [SilviaOBD2-0.2.0.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.2/SilviaOBD2-0.2.0.apk) · Release [`v0.2`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.2). SHA-256 `HASH_PENDIENTE`. Firma verificada con `apksigner` (esquema v2, RSA 2048, certificado `CN=Silvia OBD2`). Instala encima de la v0.1: conserva la firma y la bitácora.
+- **APK firmada publicada:** [SilviaOBD2-0.2.0.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.2/SilviaOBD2-0.2.0.apk) · Release [`v0.2`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.2). SHA-256 `1DFD9AB041D684515690146E306A2A5D31A741944F6CB8C29E0805D99DC60031`. Firma verificada con `apksigner` (esquema v2, RSA 2048, certificado `CN=Silvia OBD2`). Instala encima de la v0.1: conserva la firma y la bitácora.
 - Versión anterior: [SilviaOBD2-0.1.0-demo.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/demo-v0.1/SilviaOBD2-0.1.0-demo.apk) · Release [`demo-v0.1`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/demo-v0.1). SHA-256 `8F89FF6648F63B8D15392587E147C66D28BBE2FA0FBC62474A5062255A2EC56A`.
 - **QR de descarga v0.2:** [`assets/qr-descarga-v0.2.png`](assets/qr-descarga-v0.2.png) (1024×1024, corrección de error `H`, decodificado y verificado con la URL de la Release). Página lista para mostrar/escanear: [`descargar.html`](descargar.html).
 - **Núcleo OBD implementado en Kotlin**: inicialización ELM327, **Mode 01** (PID en vivo), **Mode 03** (DTC con catálogo local), **Mode 02** (freeze frame), **Mode 06** (contadores por cilindro), **Mode 09** (VIN) y **Mode 04** (borrado), con `ObdTransport` intercambiable.
