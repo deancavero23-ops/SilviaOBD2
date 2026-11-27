@@ -4,13 +4,14 @@
 
 Sustituye al borrador `Lince Auto`. La marca pasa a ser **Silvia OBD2**, con escudo y letra **S**.
 
-## Estado actual · v0.2.1
+## Estado actual · v0.2.2
 
-- **APK firmada lista para instalar:** [SilviaOBD2-0.2.1.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.2.1/SilviaOBD2-0.2.1.apk) · Release [`v0.2`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.2.1). SHA-256 `1E4960871CB7A683006CA26485606088A32C89AE5AF9A99EB70DEDA0762CF6E5`.
+- **APK firmada lista para instalar:** [SilviaOBD2-0.2.2.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.2.2/SilviaOBD2-0.2.2.apk) · Release [`v0.2`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.2.2). SHA-256 `3F080E84674915FC9330E16761F5D312AFCCCCB6F1D255C5A8C4DB80F6C57FD3`.
 - Incluye menú completo de 18 secciones, Bluetooth SPP real, Mode 01/02/03/04/06/09, voz Lia, vibración, umbrales, altitud GPS, CSV y bitácora.
 - Sin adaptador conectado muestra `Sin adaptador conectado · modo demostración (datos ilustrativos)`: son datos simulados, no un fallo.
 - Para verificar en coche: emparejar `BLT` en Android → `↻ Buscar dispositivos` → elegir `ELM327 · <MAC>` → `▶ Probar adaptador (ATZ)` → `▶ Escanear con Bluetooth`.
 - Los auriculares o el car-kit de audio aparecen como `Audio · no es OBD2` y se rechazan: no entienden comandos ELM327. El adaptador real debe responder a `ATZ`.
+- En v0.2.2, la prueba `ATZ` ya no bloquea la interfaz: los comandos de iniciación usan timeout de 3 s y la lectura en vivo se suspende mientras se conecta.
 
 ## Sobre el nombre
 
@@ -67,10 +68,10 @@ Incluye leer/borrar códigos con confirmación, freeze frame, Modo 06, readiness
 - Idiomas base **es / it / en** en `app/src/main/res/values*/strings.xml`. Los colores ya no conservan el nombre `lince_*`: ahora son `silvia_*`.
 - Icono del usuario en todos los `mipmap-*` y adaptive icon para API 26+.
 - **Repositorio:** `https://github.com/deancavero23-ops/SilviaOBD2` (rama `main`).
-- Compilación verificada en GitHub Actions: `.github/workflows/build.yml` ejecuta los **18 tests** y genera el artifact **`SilviaOBD2-demo-debug`** con `app-debug.apk`. La v0.2.1 pasó con el commit `d212a64`.
-- **APK firmada publicada:** [SilviaOBD2-0.2.1.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.2.1/SilviaOBD2-0.2.1.apk) · Release [`v0.2`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.2.1). SHA-256 `1E4960871CB7A683006CA26485606088A32C89AE5AF9A99EB70DEDA0762CF6E5`. Firma verificada con `apksigner` (esquema v2, RSA 2048, certificado `CN=Silvia OBD2`). Instala encima de la v0.1: conserva la firma y la bitácora.
+- Compilación verificada en GitHub Actions: `.github/workflows/build.yml` ejecuta los **18 tests** y genera el artifact **`SilviaOBD2-demo-debug`** con `app-debug.apk`. La v0.2.2 pasó con el commit `ae30839`.
+- **APK firmada publicada:** [SilviaOBD2-0.2.2.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.2.2/SilviaOBD2-0.2.2.apk) · Release [`v0.2`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.2.2). SHA-256 `3F080E84674915FC9330E16761F5D312AFCCCCB6F1D255C5A8C4DB80F6C57FD3`. Firma verificada con `apksigner` (esquema v2, RSA 2048, certificado `CN=Silvia OBD2`). Instala encima de la v0.1: conserva la firma y la bitácora.
 - Versión anterior: [SilviaOBD2-0.1.0-demo.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/demo-v0.1/SilviaOBD2-0.1.0-demo.apk) · Release [`demo-v0.1`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/demo-v0.1). SHA-256 `8F89FF6648F63B8D15392587E147C66D28BBE2FA0FBC62474A5062255A2EC56A`.
-- **QR de descarga v0.2.1:** [`assets/qr-descarga-v0.2.1.png`](assets/qr-descarga-v0.2.1.png) (1024×1024, corrección de error `H`, decodificado y verificado con la URL de la Release). Página lista para mostrar/escanear: [`descargar.html`](descargar.html).
+- **QR de descarga v0.2.2:** [`assets/qr-descarga-v0.2.2.png`](assets/qr-descarga-v0.2.2.png) (1024×1024, corrección de error `H`, decodificado y verificado con la URL de la Release). Página lista para mostrar/escanear: [`descargar.html`](descargar.html).
 - **Núcleo OBD implementado en Kotlin**: inicialización ELM327, **Mode 01** (PID en vivo), **Mode 03** (DTC con catálogo local), **Mode 02** (freeze frame), **Mode 06** (contadores por cilindro), **Mode 09** (VIN) y **Mode 04** (borrado), con `ObdTransport` intercambiable.
 - `SimulatedTransport` alimenta la demo y hay **18 pruebas unitarias** (`Elm327ProtocolTest`, `Mode01ReaderTest` y `SafetyFeaturesTest`). `BluetoothElm327Transport` es el transporte Bluetooth SPP real: la app lista dispositivos vinculados, pide `BLUETOOTH_CONNECT` en Android 12+, permite probar con `ATZ` y escanear con Mode `03/02/06/09`.
 - `Mode01Reader` consulta 12 PID en una sola orden, decodifica rpm, carga, agua, trims, TPS, nivel, voltaje, MAF, O2 y caudal, y etiqueta cada valor como **OBD / CALC / GPS**. Si la ECU no responde, muestra `sin dato en esta ECU`.
@@ -78,7 +79,7 @@ Incluye leer/borrar códigos con confirmación, freeze frame, Modo 06, readiness
 - Autoactualización de **1 a 5 Hz** (botón de frecuencia) con umbrales verde/amarillo/rojo/gris por métrica y aviso de prioridad crítica sobre prevención.
 - **Voz Lia + vibración** (`VoiceAlerts.kt`): prefiere la voz `Lia` (o cualquier voz italiana) del TTS del dispositivo, avisa solo cuando cambia el nivel y **nunca lee emoji ni iconos** (`VoiceText.limpiar`). Vibración distinta para crítico, preventivo y silencio en verde.
 - **Bitácora persistente** (`Bitacora.kt`): el borrado de DTC exige un diálogo de confirmación, se ejecuta en segundo plano y queda registrado (fecha, códigos y resultado) en `SharedPreferences`; se consulta con el botón «📒 Ver bitácora».
-- La UI v0.2.1 incluye **17 pantallas + menú** (`☰ Todas las pantallas`): tablero, tiempo real, todos los sensores, DTC, freeze frame, Modo 06, mis carros, configuración, ECU/VIN, grabación, aceleración, emisiones, kilometraje, inyectores, service CVT, modo técnico e informe. El escaneo real conecta → 03 → 02 → 06 → 09; sin adaptador, la demo usa `SimulatedTransport` y lo indica en pantalla.
+- La UI v0.2.2 incluye **17 pantallas + menú** (`☰ Todas las pantallas`): tablero, tiempo real, todos los sensores, DTC, freeze frame, Modo 06, mis carros, configuración, ECU/VIN, grabación, aceleración, emisiones, kilometraje, inyectores, service CVT, modo técnico e informe. El escaneo real conecta → 03 → 02 → 06 → 09; sin adaptador, la demo usa `SimulatedTransport` y lo indica en pantalla.
 - Estado real: falta validar en coche con el ELM327 Bluetooth (SPP) y probar la voz en un dispositivo con TTS italiano instalado. El keystore de Silvia está cifrado en los Secrets del repo; el workflow `.github/workflows/release.yml` lo restaura, firma, verifica y publica la APK.
 
 ## Límites
