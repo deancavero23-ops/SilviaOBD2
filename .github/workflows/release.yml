@@ -42,8 +42,13 @@ jobs:
         run: |
           echo "$SILVIA_KEYSTORE_B64" | base64 --decode > "$GITHUB_WORKSPACE/silvia.pfx"
           test -s "$GITHUB_WORKSPACE/silvia.pfx"
-          keytool -list -v -storetype PKCS12 -keystore "$GITHUB_WORKSPACE/silvia.pfx" \
-            -storepass "$SILVIA_STORE_PASSWORD" -alias "$SILVIA_KEY_ALIAS" > /dev/null
+          if ! keytool -list -v -storetype PKCS12 -keystore "$GITHUB_WORKSPACE/silvia.pfx" \
+            -storepass "$SILVIA_STORE_PASSWORD" -alias "$SILVIA_KEY_ALIAS"; then
+            echo "No se encontró el alias esperado; alias disponibles:"
+            keytool -list -storetype PKCS12 -keystore "$GITHUB_WORKSPACE/silvia.pfx" \
+              -storepass "$SILVIA_STORE_PASSWORD"
+            exit 1
+          fi
           echo "Keystore restaurado y verificado"
 
       - name: Run unit tests
