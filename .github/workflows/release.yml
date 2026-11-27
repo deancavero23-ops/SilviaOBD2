@@ -66,6 +66,13 @@ jobs:
              app/build/outputs/apk/release/SilviaOBD2-0.1.0-demo.apk
           sha256sum app/build/outputs/apk/release/SilviaOBD2-0.1.0-demo.apk
 
+      - name: Verificar firma APK
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | head -n 1)
+          if [ -z "$APKSIGNER" ]; then echo "No se encontró apksigner"; exit 1; fi
+          "$APKSIGNER" verify --verbose --print-certs \
+            app/build/outputs/apk/release/app-release.apk
+
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
