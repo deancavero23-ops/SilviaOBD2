@@ -34,6 +34,7 @@ import com.silviaobd2.obd.Elm327Protocol
 import com.silviaobd2.obd.LiveSnapshot
 import com.silviaobd2.obd.Mode01Reader
 import com.silviaobd2.obd.ObdException
+import com.silviaobd2.obd.ObdTransport
 import com.silviaobd2.obd.Profiles
 import com.silviaobd2.obd.SimulatedTransport
 import com.silviaobd2.obd.UmbralConfig
@@ -287,8 +288,8 @@ class MainActivity : Activity() {
     }
 
     private fun pantallaTablero() {
-        val rpm = agregar("RPM —", 34f, verde, true, 12)
-        val vel = agregar("0 km/h", 28f, blanco, true, 4)
+        val rpm = agregar(s("dash_rpm"), 34f, verde, true, 12)
+        val vel = agregar(s("dash_speed_zero"), 28f, blanco, true, 4)
         val detalle = agregar("", 13f, gris, top = 10)
 
         actualizador = { snap ->
@@ -337,7 +338,7 @@ class MainActivity : Activity() {
                     }
             texto.setTextColor(colorPorNivel(snap))
         }
-        agregar("OBD = ECU · CALC = calculado · GPS = ubicación", 12f, gris, top = 10)
+        agregar(s("legend_fuentes"), 12f, gris, top = 10)
     }
 
     private fun pantallaDtc() {
@@ -365,9 +366,9 @@ class MainActivity : Activity() {
         val texto = if (f == null) {
             s("status_no_report") + "\n" + LiveSnapshot.SIN_DATO
         } else {
-            "RPM ${f.rpm ?: "—"} · ${f.speedKph ?: "—"} km/h\n" +
-                "Agua ${f.coolantC ?: "—"} °C · carga ${f.loadPct ?: "—"} %\n" +
-                "TPS ${f.tpsPct ?: "—"} % · nivel ${f.fuelPct ?: "—"} % · ${f.voltage ?: "—"} V"
+            s("freeze_line1", f.rpm ?: "—", f.speedKph ?: "—") + "\n" +
+                s("freeze_line2", f.coolantC ?: "—", f.loadPct ?: "—") + "\n" +
+                s("freeze_line3", f.tpsPct ?: "—", f.fuelPct ?: "—", f.voltage ?: "—")
         }
         agregar(texto, 14f, blanco, top = 12)
         agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
@@ -390,8 +391,8 @@ class MainActivity : Activity() {
     private fun pantallaCoches() {
         val p = Profiles.SENTRA_2011
         agregar("${s("label_perfil")}: ${p.nombre}", 16f, blanco, true, 12)
-        agregar("Motor: ${p.motor}", 14f, amarillo, top = 8)
-        agregar("Caja: ${p.caja}", 14f, blanco, top = 6)
+        agregar(s("label_motor") + " " + p.motor, 14f, amarillo, top = 8)
+        agregar(s("label_caja") + " " + p.caja, 14f, blanco, top = 6)
         agregar(p.nota, 12f, gris, top = 10)
         agregar("${s("label_vin")}: ${ultimoInforme?.vin ?: LiveSnapshot.SIN_DATO}", 13f, verde, top = 10)
         agregar(s("note_ev"), 12f, gris, top = 12)
@@ -408,24 +409,24 @@ class MainActivity : Activity() {
         agregar(estadoConexion, 12f, if (modoReal) verde else amarillo, top = 10)
         agregar(s("voice_hint"), 12f, gris, top = 10)
 
-        agregar("Umbrales de aviso (tocar para aumentar)", 14f, amarillo, true, 14)
-        agregarBoton("RPM aviso: ${fmt(umbrales.rpmWarn)} rpm", { ajustarUmbral("rpmWarn") }, top = 8)
-        agregarBoton("RPM crítico: ${fmt(umbrales.rpmCrit)} rpm", { ajustarUmbral("rpmCrit") }, top = 8)
-        agregarBoton("Agua aviso: ${fmt(umbrales.coolantWarn)} °C", { ajustarUmbral("coolantWarn") }, top = 8)
-        agregarBoton("Agua crítico: ${fmt(umbrales.coolantCrit)} °C", { ajustarUmbral("coolantCrit") }, top = 8)
-        agregarBoton("Voltaje aviso: ${fmt(umbrales.voltWarn)} V", { ajustarUmbral("voltWarn") }, top = 8)
-        agregarBoton("Voltaje crítico: ${fmt(umbrales.voltCrit)} V", { ajustarUmbral("voltCrit") }, top = 8)
-        agregarBoton("Trims aviso: ±${fmt(umbrales.trimWarn)} %", { ajustarUmbral("trimWarn") }, top = 8)
-        agregarBoton("Trims crítico: ±${fmt(umbrales.trimCrit)} %", { ajustarUmbral("trimCrit") }, top = 8)
+        agregar(s("note_umbrales"), 14f, amarillo, true, 14)
+        agregarBoton(s("umbral_rpm_warn", fmt(umbrales.rpmWarn)), { ajustarUmbral("rpmWarn") }, top = 8)
+        agregarBoton(s("umbral_rpm_crit", fmt(umbrales.rpmCrit)), { ajustarUmbral("rpmCrit") }, top = 8)
+        agregarBoton(s("umbral_coolant_warn", fmt(umbrales.coolantWarn)), { ajustarUmbral("coolantWarn") }, top = 8)
+        agregarBoton(s("umbral_coolant_crit", fmt(umbrales.coolantCrit)), { ajustarUmbral("coolantCrit") }, top = 8)
+        agregarBoton(s("umbral_volt_warn", fmt(umbrales.voltWarn)), { ajustarUmbral("voltWarn") }, top = 8)
+        agregarBoton(s("umbral_volt_crit", fmt(umbrales.voltCrit)), { ajustarUmbral("voltCrit") }, top = 8)
+        agregarBoton(s("umbral_trim_warn", fmt(umbrales.trimWarn)), { ajustarUmbral("trimWarn") }, top = 8)
+        agregarBoton(s("umbral_trim_crit", fmt(umbrales.trimCrit)), { ajustarUmbral("trimCrit") }, top = 8)
         agregarBoton(
-            "Rendimiento: ${fmt(umbrales.rendimiento * 100)} %",
+            s("umbral_rendimiento", fmt(umbrales.rendimiento * 100)),
             { cambiarRendimiento() },
             top = 8
         )
 
-        agregar("Altitud GPS: ${altitudGps ?: LiveSnapshot.SIN_DATO}", 12f, gris, top = 12)
-        agregarBoton("Activar / actualizar GPS", { activarGps(true) }, top = 8)
-        agregar("Gris = sin dato · verde = OK · amarillo = preventivo · rojo = crítico", 11f, gris, top = 10)
+        agregar(s("label_gps") + " " + (altitudGps ?: LiveSnapshot.SIN_DATO), 12f, gris, top = 12)
+        agregarBoton(s("btn_gps"), { activarGps(true) }, top = 8)
+        agregar(s("note_colores"), 11f, gris, top = 10)
     }
 
     private fun pantallaEcu() {
@@ -433,7 +434,7 @@ class MainActivity : Activity() {
         agregar("${s("label_vin")}: ${informe?.vin ?: LiveSnapshot.SIN_DATO}", 15f, verde, true, 12)
         agregar("${s("label_pids")}: 04 05 06 07 0C 0D 11 2F 42 10 14 5E", 13f, blanco, top = 10)
         agregar("${s("label_readiness")}: ${LiveSnapshot.SIN_DATO}", 13f, gris, top = 8)
-        agregar("Perfil: ${Profiles.SENTRA_2011.motor}", 13f, amarillo, top = 8)
+        agregar(s("label_perfil_short") + " " + Profiles.SENTRA_2011.motor, 13f, amarillo, top = 8)
         agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
     }
 
@@ -446,7 +447,7 @@ class MainActivity : Activity() {
         actualizador = { detalle.text = "${s("label_registros")}: ${registros.size}" }
         agregarBoton(s("btn_record"), {
             grabando = !grabando
-            estadoGrabacion = if (grabando) "● Grabando…" else s("btn_record")
+            estadoGrabacion = if (grabando) s("grabando") else s("btn_record")
             if (!grabando) guardarGrabacion()
             refrescarPantalla()
         }, if (grabando) rojo else verde, if (grabando) blanco else fondo, 12)
@@ -457,7 +458,7 @@ class MainActivity : Activity() {
         val texto = agregar("", 16f, verde, true, 12)
         actualizador = { snap ->
             val vel = snap.metrics.firstOrNull { it.id == "speed" }?.value ?: LiveSnapshot.SIN_DATO
-            texto.text = "Velocidad actual: $vel\n0-100 km/h: cronómetro disponible con datos reales"
+            texto.text = s("acel_line1", vel) + "\n" + s("acel_line2")
         }
         agregar(s("note_ev"), 12f, gris, top = 10)
     }
@@ -476,7 +477,7 @@ class MainActivity : Activity() {
 
     private fun pantallaKilometraje() {
         agregar("${s("label_vin")}: ${ultimoInforme?.vin ?: LiveSnapshot.SIN_DATO}", 14f, blanco, top = 12)
-        agregar("Odómetro: ${LiveSnapshot.SIN_DATO}", 14f, gris, top = 8)
+        agregar(s("odometro", LiveSnapshot.SIN_DATO), 14f, gris, top = 8)
         agregar(s("note_km"), 12f, amarillo, top = 10)
     }
 
@@ -484,19 +485,19 @@ class MainActivity : Activity() {
         agregar(s("note_inyectores"), 13f, amarillo, top = 12)
         val cilindros = ultimoInforme?.mode06?.filter { it.mid == 1 && it.tid in 1..4 }.orEmpty()
         val texto = if (cilindros.isEmpty()) {
-            "Prueba general: ${LiveSnapshot.SIN_DATO}\nAsistente manual: seguir orden de encendido del fabricante."
+            s("iny_general", LiveSnapshot.SIN_DATO)
         } else {
-            cilindros.joinToString("\n") { "Cilindro ${it.tid}: ${it.value} eventos · comparar" }
+            cilindros.joinToString("\n") { s("iny_cilindro", it.tid, it.value) }
         }
         agregar(texto, 13f, blanco, top = 10)
         agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
     }
 
     private fun pantallaService() {
-        val texto = agregar("ATF CVT: ${LiveSnapshot.SIN_DATO}", 15f, amarillo, true, 12)
+        val texto = agregar(s("atf", LiveSnapshot.SIN_DATO), 15f, amarillo, true, 12)
         actualizador = { snap ->
             val atf = snap.metrics.firstOrNull { it.id == "atf" }?.value ?: LiveSnapshot.SIN_DATO
-            texto.text = "ATF CVT: $atf"
+            texto.text = s("atf", atf)
         }
         agregar(s("note_service"), 12f, gris, top = 10)
         agregarBoton(s("btn_clear2"), { confirmarBorrado() }, rojo, blanco, 12)
@@ -505,11 +506,11 @@ class MainActivity : Activity() {
     private fun pantallaTecnico() {
         val codigo = ultimoInforme?.dtcs?.firstOrNull()?.code ?: "P0301"
         agregar(s("note_tecnico"), 12f, gris, top = 12)
-        agregar("Código: $codigo", 18f, rojo, true, 10)
-        agregar("Causa probable: encendido, mezcla o admisión según PID en vivo.", 13f, blanco, top = 8)
-        agregar("Pasos: 1) confirmar DTC 2) freeze frame 3) Mode 06 4) trims y MAF 5) revisar bujías/bobina.", 13f, blanco, top = 8)
-        agregar("Esquema genérico: batería → ECU → bobina → bujía → cilindro.", 12f, gris, top = 8)
-        agregar("Recomendación: no borrar hasta corregir la causa; registrar en bitácora.", 13f, amarillo, top = 8)
+        agregar(s("tech_codigo", codigo), 18f, rojo, true, 10)
+        agregar(s("tech_causa"), 13f, blanco, top = 8)
+        agregar(s("tech_pasos"), 13f, blanco, top = 8)
+        agregar(s("tech_esquema"), 12f, gris, top = 8)
+        agregar(s("tech_recomendacion"), 13f, amarillo, top = 8)
     }
 
     private fun pantallaInforme() {
@@ -666,7 +667,7 @@ class MainActivity : Activity() {
                 locationListener
             )
             if (solicitar) {
-                Toast.makeText(this, "GPS activado para altitud", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, s("gps_activado"), Toast.LENGTH_SHORT).show()
             }
         } catch (e: SecurityException) {
             if (solicitar) {
@@ -924,7 +925,7 @@ class MainActivity : Activity() {
     private fun formatearInforme(): String {
         val p = Profiles.SENTRA_2011
         val sb = StringBuilder()
-        sb.append("Silvia OBD2 · ${s("screen_informe")}\n")
+        sb.append(s("informe_titulo", s("screen_informe"))).append('\n')
         sb.append("${s("label_perfil")}: ${p.nombre}\n")
         sb.append("${s("label_vin")}: ${ultimoInforme?.vin ?: LiveSnapshot.SIN_DATO}\n\n")
         val informe = ultimoInforme
@@ -933,7 +934,7 @@ class MainActivity : Activity() {
         } else {
             sb.append(formatearReporte(informe)).append("\n\n")
         }
-        sb.append("Bitácora:\n").append(bitacora.formato()).append('\n')
+        sb.append(s("informe_bitacora")).append('\n').append(bitacora.formato()).append('\n')
         sb.append(s("note_ev"))
         return sb.toString()
     }

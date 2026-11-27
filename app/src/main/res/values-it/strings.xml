@@ -97,4 +97,42 @@
     <string name="note_tecnico">Causa probabile → passaggi → schema generico → raccomandazione finale.</string>
     <string name="note_informe">Report per il meccanico: codici, VIN, dati congelati, MODE 06 e log.</string>
     <string name="note_grabacion">Salvato nella memoria privata dell’app; nessun invio a server.</string>
+    <string name="dash_rpm">RPM —</string>
+    <string name="dash_speed_zero">0 km/h</string>
+    <string name="legend_fuentes">OBD = ECU · CALC = calcolato · GPS = posizione</string>
+    <string name="label_motor">Motore:</string>
+    <string name="label_caja">Cambio:</string>
+    <string name="label_perfil_short">Profilo:</string>
+    <string name="label_gps">Altitudine GPS:</string>
+    <string name="btn_gps">Attiva / aggiorna GPS</string>
+    <string name="gps_activado">GPS attivato per la quota</string>
+    <string name="note_umbrales">Soglie di allarme (tocca per aumentare)</string>
+    <string name="note_colores">Grigio = nessun dato · verde = OK · giallo = prevenzione · rosso = critico</string>
+    <string name="umbral_rpm_warn">RPM attenzione: %1$s rpm</string>
+    <string name="umbral_rpm_crit">RPM critico: %1$s rpm</string>
+    <string name="umbral_coolant_warn">Acqua attenzione: %1$s °C</string>
+    <string name="umbral_coolant_crit">Acqua critica: %1$s °C</string>
+    <string name="umbral_volt_warn">Tensione attenzione: %1$s V</string>
+    <string name="umbral_volt_crit">Tensione critica: %1$s V</string>
+    <string name="umbral_trim_warn">Trim attenzione: ±%1$s %%</string>
+    <string name="umbral_trim_crit">Trim critico: ±%1$s %%</string>
+    <string name="umbral_rendimiento">Rendimento: %1$s %%</string>
+    <string name="freeze_line1">RPM %1$s · %2$s km/h</string>
+    <string name="freeze_line2">Acqua %1$s °C · carico %2$s %%</string>
+    <string name="freeze_line3">TPS %1$s %% · livello %2$s %% · %3$s V</string>
+    <string name="acel_line1">Velocità attuale: %1$s</string>
+    <string name="acel_line2">0-100 km/h: cronometro disponibile con dati reali</string>
+    <string name="odometro">Odometro: %1$s</string>
+    <string name="iny_general">Test generale: %1$s
+Procedura manuale: seguire l’ordine di accensione del costruttore.</string>
+    <string name="iny_cilindro">Cilindro %1$d: %2$d eventi · confronta</string>
+    <string name="atf">ATF CVT: %1$s</string>
+    <string name="grabando">● Registrazione…</string>
+    <string name="tech_codigo">Codice: %1$s</string>
+    <string name="tech_causa">Causa probabile: accensione, miscela o aspirazione secondo i PID in tempo reale.</string>
+    <string name="tech_pasos">Passaggi: 1) confermare DTC 2) freeze frame 3) Mode 06 4) trim e MAF 5) controllare candele/bobina.</string>
+    <string name="tech_esquema">Schema generico: batteria → ECU → bobina → candela → cilindro.</string>
+    <string name="tech_recomendacion">Raccomandazione: non cancellare prima di correggere la causa; registrare nel log.</string>
+    <string name="informe_titulo">Silvia OBD2 · %1$s</string>
+    <string name="informe_bitacora">Registro:</string>
 </resources>

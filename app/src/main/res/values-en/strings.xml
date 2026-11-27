@@ -97,4 +97,42 @@
     <string name="note_tecnico">Likely cause → steps → generic diagram → final recommendation.</string>
     <string name="note_informe">Mechanic report: codes, VIN, freeze frame, MODE 06 and log.</string>
     <string name="note_grabacion">Stored in the app private storage; never uploaded.</string>
+    <string name="dash_rpm">RPM —</string>
+    <string name="dash_speed_zero">0 km/h</string>
+    <string name="legend_fuentes">OBD = ECU · CALC = calculated · GPS = location</string>
+    <string name="label_motor">Engine:</string>
+    <string name="label_caja">Gearbox:</string>
+    <string name="label_perfil_short">Profile:</string>
+    <string name="label_gps">GPS altitude:</string>
+    <string name="btn_gps">Enable / refresh GPS</string>
+    <string name="gps_activado">GPS enabled for altitude</string>
+    <string name="note_umbrales">Alert thresholds (tap to increase)</string>
+    <string name="note_colores">Gray = no data · green = OK · yellow = warning · red = critical</string>
+    <string name="umbral_rpm_warn">RPM warning: %1$s rpm</string>
+    <string name="umbral_rpm_crit">RPM critical: %1$s rpm</string>
+    <string name="umbral_coolant_warn">Coolant warning: %1$s °C</string>
+    <string name="umbral_coolant_crit">Coolant critical: %1$s °C</string>
+    <string name="umbral_volt_warn">Voltage warning: %1$s V</string>
+    <string name="umbral_volt_crit">Voltage critical: %1$s V</string>
+    <string name="umbral_trim_warn">Trims warning: ±%1$s %%</string>
+    <string name="umbral_trim_crit">Trims critical: ±%1$s %%</string>
+    <string name="umbral_rendimiento">Efficiency: %1$s %%</string>
+    <string name="freeze_line1">RPM %1$s · %2$s km/h</string>
+    <string name="freeze_line2">Coolant %1$s °C · load %2$s %%</string>
+    <string name="freeze_line3">TPS %1$s %% · fuel %2$s %% · %3$s V</string>
+    <string name="acel_line1">Current speed: %1$s</string>
+    <string name="acel_line2">0-100 km/h: timer available with real data</string>
+    <string name="odometro">Odometer: %1$s</string>
+    <string name="iny_general">General test: %1$s
+Manual assistant: follow the manufacturer firing order.</string>
+    <string name="iny_cilindro">Cylinder %1$d: %2$d events · compare</string>
+    <string name="atf">CVT ATF: %1$s</string>
+    <string name="grabando">● Recording…</string>
+    <string name="tech_codigo">Code: %1$s</string>
+    <string name="tech_causa">Likely cause: ignition, mixture or intake per live PIDs.</string>
+    <string name="tech_pasos">Steps: 1) confirm DTC 2) freeze frame 3) Mode 06 4) trims and MAF 5) inspect plugs/coil.</string>
+    <string name="tech_esquema">Generic diagram: battery → ECU → coil → plug → cylinder.</string>
+    <string name="tech_recomendacion">Recommendation: do not clear until the cause is fixed; record in the log.</string>
+    <string name="informe_titulo">Silvia OBD2 · %1$s</string>
+    <string name="informe_bitacora">Log:</string>
 </resources>
