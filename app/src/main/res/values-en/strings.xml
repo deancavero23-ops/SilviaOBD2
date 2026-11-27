@@ -154,4 +154,11 @@ Manual assistant: follow the manufacturer firing order.</string>
     <string name="bt_type_audio">Audio · not OBD2</string>
     <string name="bt_type_unknown">SPP unconfirmed</string>
     <string name="bt_no_spp">That device is audio: it does not understand ELM327 commands. Pair the OBD2 adapter in Android settings.</string>
+    <string name="btn_diag_bt">View Bluetooth diagnostics</string>
+    <string name="diag_title">Bluetooth diagnostics</string>
+    <string name="diag_vinculados">Paired in Android</string>
+    <string name="diag_lista">In Silvia list</string>
+    <string name="diag_seleccionado">Selected</string>
+    <string name="diag_estado">Last status</string>
+    <string name="diag_atz">Last ATZ error</string>
 </resources>

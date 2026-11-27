@@ -154,4 +154,11 @@ Asistente manual: seguir orden de encendido del fabricante.</string>
     <string name="bt_type_audio">Audio · no es OBD2</string>
     <string name="bt_type_unknown">SPP sin confirmar</string>
     <string name="bt_no_spp">Ese dispositivo es de audio: no entiende comandos ELM327. Empareja el adaptador OBD2 en Ajustes de Android.</string>
+    <string name="btn_diag_bt">Ver diagnóstico Bluetooth</string>
+    <string name="diag_title">Diagnóstico Bluetooth</string>
+    <string name="diag_vinculados">Vinculados en Android</string>
+    <string name="diag_lista">En lista de Silvia</string>
+    <string name="diag_seleccionado">Seleccionado</string>
+    <string name="diag_estado">Último estado</string>
+    <string name="diag_atz">Último error ATZ</string>
 </resources>

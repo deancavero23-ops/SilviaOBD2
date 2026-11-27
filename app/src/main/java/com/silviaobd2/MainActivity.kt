@@ -125,6 +125,7 @@ class MainActivity : Activity() {
     }
 
     private var estadoConexion = ""
+    private var ultimoErrorAtz = ""
     private var estadoScan = ""
     private var estadoGrabacion = ""
     private var rutaGrabacion = ""
@@ -133,6 +134,7 @@ class MainActivity : Activity() {
     private var ultimoNivel: AlertLevel? = null
     private val registros = mutableListOf<String>()
 
+    private lateinit var scrollRoot: ScrollView
     private lateinit var contenedor: LinearLayout
     private lateinit var estadoGeneral: TextView
     private lateinit var voz: VoiceAlerts
@@ -210,7 +212,7 @@ class MainActivity : Activity() {
             )
         }
 
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).also { scrollRoot = it }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(22, 20, 22, 28)
@@ -388,7 +390,13 @@ class MainActivity : Activity() {
         estadoGeneral.setTextColor(if (modoReal) verde else amarillo)
     }
 
-    private fun refrescarPantalla() = mostrarPantalla(pantalla)
+    private fun refrescarPantalla() {
+        val y = if (::scrollRoot.isInitialized) scrollRoot.scrollY else 0
+        mostrarPantalla(pantalla)
+        if (::scrollRoot.isInitialized) {
+            scrollRoot.post { scrollRoot.scrollY = y }
+        }
+    }
 
     private fun pantallaMenu() {
         val ids = listOf(
@@ -581,10 +589,38 @@ class MainActivity : Activity() {
 
     private fun pantallaConfig() {
         agregar(s("bt_hint"), 13f, gris, top = 12)
+        agregarBoton(s("btn_diag_bt"), { mostrarDiagnosticoBt() }, gris, blanco, 8)
         contenedor.addView(spinnerDispositivos(), lp(10))
-        agregarBoton(s("bt_find"), { actualizarDispositivos(true) }, verde, fondo, 8)
-        agregarBoton(s("bt_refresh"), { actualizarDispositivos(false) }, gris, blanco, 8)
-        agregarBoton(s("btn_connect"), { conectarAdaptador() }, verde, fondo, 8)
+        agregarBoton(
+            s("bt_find"),
+            {
+                actualizarDispositivos(true)
+                Toast.makeText(this, estadoConexion, Toast.LENGTH_SHORT).show()
+            },
+            verde,
+            fondo,
+            8
+        )
+        agregarBoton(
+            s("bt_refresh"),
+            {
+                actualizarDispositivos(false)
+                Toast.makeText(this, estadoConexion, Toast.LENGTH_SHORT).show()
+            },
+            gris,
+            blanco,
+            8
+        )
+        agregarBoton(
+            s("btn_connect"),
+            {
+                conectarAdaptador()
+                Toast.makeText(this, estadoConexion, Toast.LENGTH_SHORT).show()
+            },
+            verde,
+            fondo,
+            8
+        )
         agregarBoton(s("btn_disconnect"), { desconectarAdaptador() }, gris, blanco, 8)
         agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 8)
         agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
@@ -1006,6 +1042,55 @@ class MainActivity : Activity() {
         if (buscar) iniciarBusquedaBt(adapter)
     }
 
+    private fun mostrarDiagnosticoBt() {
+        val adapter = BluetoothAdapter.getDefaultAdapter()
+        val connectOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) ==
+                PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+        val scanOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) ==
+                PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+        val locationOk = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        val vinculados = try {
+            adapter?.bondedDevices?.size ?: -1
+        } catch (e: SecurityException) {
+            -2
+        }
+        val seleccionado = dispositivoSeleccionado()?.let {
+            nombreDispositivo(it) + " · " + it.address + " · " + tipoDispositivo(it)
+        } ?: s("status_no_bt")
+
+        val texto = buildString {
+            append("Bluetooth: ").append(if (adapter != null) "OK" else "NO").append('\n')
+            append("Activo: ").append(if (adapter?.isEnabled == true) "OK" else "NO").append('\n')
+            append("Permiso CONNECT: ").append(if (connectOk) "OK" else "NO").append('\n')
+            append("Permiso SCAN: ").append(if (scanOk) "OK" else "NO").append('\n')
+            append("Permiso Ubicación: ").append(if (locationOk) "OK" else "NO").append('\n')
+            append(s("diag_vinculados")).append(": ").append(vinculados).append('\n')
+            append(s("diag_lista")).append(": ").append(dispositivos.size).append('\n')
+            append("Descubriendo: ").append(if (adapter?.isDiscovering == true) "OK" else "NO").append('\n')
+            append("Escaneando app: ").append(if (escaneandoBt) "OK" else "NO").append('\n')
+            append("Conectando: ").append(if (conectando) "OK" else "NO").append('\n')
+            append("Modo real: ").append(if (modoReal) "OK" else "NO").append('\n')
+            append(s("diag_seleccionado")).append(": ").append(seleccionado).append('\n')
+            append(s("diag_estado")).append(": ").append(estadoConexion).append('\n')
+            append(s("diag_atz")).append(": ")
+                .append(ultimoErrorAtz.ifBlank { "—" })
+        }
+        AlertDialog.Builder(this)
+            .setTitle(s("diag_title"))
+            .setMessage(texto)
+            .setPositiveButton(getString(android.R.string.ok), null)
+            .show()
+    }
+
     private fun conectarAdaptador() {
         if (conectando) return
         if (!asegurarPermisoBt()) return
@@ -1047,15 +1132,16 @@ class MainActivity : Activity() {
                     modoReal = true
                 }
                 val nombre = nombreDispositivo(dispositivo)
+                ultimoErrorAtz = ""
                 runOnUiThread {
                     estadoConexion = s("bt_ok") + " " + nombre + " · " + s("status_connected")
                     refrescarPantalla()
                 }
             } catch (e: Exception) {
                 temporal?.close()
+                ultimoErrorAtz = e.message ?: e::class.java.simpleName
                 runOnUiThread {
-                    estadoConexion = s("bt_fail") + " " +
-                        (e.message ?: e::class.java.simpleName)
+                    estadoConexion = s("bt_fail") + " " + ultimoErrorAtz
                     refrescarPantalla()
                     Toast.makeText(this, estadoConexion, Toast.LENGTH_LONG).show()
                 }
