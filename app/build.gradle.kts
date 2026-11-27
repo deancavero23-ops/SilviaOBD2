@@ -7,6 +7,16 @@ android {
     namespace = "com.silviaobd2"
     compileSdk = 35
 
+    signingConfigs {
+        create("release") {
+            storeFile = file(System.getenv("SILVIA_KEYSTORE_FILE") ?: "silvia.pfx")
+            storeType = "PKCS12"
+            storePassword = System.getenv("SILVIA_STORE_PASSWORD") ?: ""
+            keyAlias = System.getenv("SILVIA_KEY_ALIAS") ?: ""
+            keyPassword = System.getenv("SILVIA_KEY_PASSWORD") ?: ""
+        }
+    }
+
     defaultConfig {
         applicationId = "com.silviaobd2"
         minSdk = 24
@@ -18,6 +28,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

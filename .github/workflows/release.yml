@@ -1,0 +1,79 @@
+name: Silvia OBD2 · APK firmada
+
+on:
+  push:
+    tags: ['demo-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar el SDK de Android preinstalado
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then echo "No se encontró sdkmanager"; exit 1; fi
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Restaurar keystore desde Secrets
+        env:
+          SILVIA_KEYSTORE_B64: ${{ secrets.SILVIA_KEYSTORE_B64 }}
+          SILVIA_STORE_PASSWORD: ${{ secrets.SILVIA_STORE_PASSWORD }}
+          SILVIA_KEY_ALIAS: ${{ secrets.SILVIA_KEY_ALIAS }}
+        run: |
+          echo "$SILVIA_KEYSTORE_B64" | base64 --decode > "$GITHUB_WORKSPACE/silvia.pfx"
+          test -s "$GITHUB_WORKSPACE/silvia.pfx"
+          keytool -list -v -storetype PKCS12 -keystore "$GITHUB_WORKSPACE/silvia.pfx" \
+            -storepass "$SILVIA_STORE_PASSWORD" -alias "$SILVIA_KEY_ALIAS" > /dev/null
+          echo "Keystore restaurado y verificado"
+
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Build signed APK
+        env:
+          SILVIA_STORE_PASSWORD: ${{ secrets.SILVIA_STORE_PASSWORD }}
+          SILVIA_KEY_PASSWORD: ${{ secrets.SILVIA_KEY_PASSWORD }}
+          SILVIA_KEY_ALIAS: ${{ secrets.SILVIA_KEY_ALIAS }}
+          SILVIA_KEYSTORE_FILE: ${{ github.workspace }}/silvia.pfx
+        run: |
+          gradle :app:assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk \
+             app/build/outputs/apk/release/SilviaOBD2-0.1.0-demo.apk
+          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.1.0-demo.apk
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SilviaOBD2-demo-firmada
+          path: app/build/outputs/apk/release/SilviaOBD2-0.1.0-demo.apk
+
+      - name: Publicar en GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: demo-v0.1
+          name: Silvia OBD2 demo v0.1 (firmada)
+          body: |
+            APK firmada con el keystore de Silvia OBD2.
+            Incluye núcleo ELM327 Mode 01/02/03/04/06/09, Bluetooth SPP, voz Lia y bitácora.
+            18 tests unitarios superados. Versión de demostración: pendiente de validación en coche.
+          files: app/build/outputs/apk/release/SilviaOBD2-0.1.0-demo.apk
