@@ -1,0 +1,166 @@
+package com.silviaobd2.obd
+
+/** Protocolo OBD-II sobre ELM327: initialize, Mode 03, 02, 06 y 04. */
+class Elm327Protocol(private val transport: ObdTransport) {
+
+    fun initialize() {
+        transport.open()
+        send("ATZ")
+        send("ATE0")
+        send("ATL0")
+        send("ATS0")
+        send("ATH0")
+        send("ATSP0")
+    }
+
+    fun readDtc(): List<Dtc> {
+        val bytes = payloadBytes(send("03"), "43")
+        val resultado = mutableListOf<Dtc>()
+        var i = 0
+        while (i + 1 < bytes.size) {
+            val b1 = bytes[i] and 0xFF
+            val b2 = bytes[i + 1] and 0xFF
+            if (b1 == 0 && b2 == 0) break
+            val code = decodeDtc(b1, b2)
+            resultado.add(Dtc(code, DtcCatalog.describe(code)))
+            i += 2
+        }
+        return resultado
+    }
+
+    fun readFreezeFrame(): FreezeFrame? {
+        val bytes = payloadBytes(send("02"), "42")
+        if (bytes.isEmpty()) return null
+
+        val valores = mutableMapOf<Int, Int>()
+        var i = 0
+        while (i < bytes.size) {
+            val pid = bytes[i] and 0xFF
+            when (pid) {
+                0x04, 0x05, 0x0D, 0x11, 0x2F -> {
+                    if (i + 1 < bytes.size) {
+                        valores[pid] = bytes[i + 1] and 0xFF
+                        i += 2
+                    } else i++
+                }
+                0x0C, 0x42 -> {
+                    if (i + 2 < bytes.size) {
+                        valores[pid] = ((bytes[i + 1] and 0xFF) shl 8) or (bytes[i + 2] and 0xFF)
+                        i += 3
+                    } else i++
+                }
+                else -> i++
+            }
+        }
+
+        return FreezeFrame(
+            rpm = valores[0x0C]?.div(4),
+            speedKph = valores[0x0D],
+            coolantC = valores[0x05]?.minus(40),
+            loadPct = valores[0x04]?.times(100)?.div(255),
+            tpsPct = valores[0x11]?.times(100)?.div(255),
+            fuelPct = valores[0x2F]?.times(100)?.div(255),
+            voltage = valores[0x42]?.let { it / 1000.0 }
+        )
+    }
+
+    fun readMode06(): List<Mode06Result> {
+        val bytes = payloadBytes(send("06"), "46")
+        val resultado = mutableListOf<Mode06Result>()
+        var i = 0
+        while (i + 4 < bytes.size) {
+            val mid = bytes[i] and 0xFF
+            val tid = bytes[i + 1] and 0xFF
+            val valor = ((bytes[i + 2] and 0xFF) shl 8) or (bytes[i + 3] and 0xFF)
+            resultado.add(Mode06Result(mid, tid, valor))
+            i += 5
+        }
+        return resultado
+    }
+
+    /** VIN por Mode 09 PID 02. En Nissan el código exacto del motor no viene en el VIN: se coteja con la ECU. */
+    fun readVin(): String? {
+        val lineas = send("0902").lines()
+            .map { it.trim() }
+            .filter { limpiarLinea(it).startsWith("4902", ignoreCase = true) }
+        if (lineas.isEmpty()) return null
+
+        val sb = StringBuilder()
+        for (linea in lineas) {
+            val hex = limpiarLinea(linea)
+            var i = 6 // 49 02 + número de línea; los tres primeros son < 0x20 y se filtran igualmente
+            while (i + 1 < hex.length) {
+                val c = hex.substring(i, i + 2).toIntOrNull(16) ?: 0
+                if (c in 32..126) sb.append(c.toChar())
+                i += 2
+            }
+        }
+        val vin = sb.toString().trim()
+        return when {
+            vin.isEmpty() -> null
+            vin.length >= 17 -> vin.take(17)
+            else -> vin
+        }
+    }
+
+    /** Borrado de DTC. La UI debe pedir confirmación antes de llamarlo. */
+    fun clearDtc(): Boolean = normalizar(send("04")).contains("44")
+
+    fun fullScan(): DiagnosticReport {
+        try {
+            initialize()
+            val dtcs = readDtc()
+            val freeze = readFreezeFrame()
+            val mode06 = readMode06()
+            val vin = readVin()
+            return DiagnosticReport(dtcs, freeze, mode06, vin)
+        } finally {
+            transport.close()
+        }
+    }
+
+    private fun send(comando: String): String = transport.send(comando)
+
+    private fun payloadBytes(raw: String, modeByte: String): List<Int> {
+        val linea = raw.lines()
+            .map { it.trim() }
+            .firstOrNull { limpiarLinea(it).startsWith(modeByte, ignoreCase = true) }
+            ?: return emptyList()
+
+        val hex = limpiarLinea(linea)
+        val inicio = hex.indexOf(modeByte, ignoreCase = true)
+        if (inicio < 0) return emptyList()
+
+        val datos = hex.substring(inicio + modeByte.length)
+        val salida = mutableListOf<Int>()
+        var i = 0
+        while (i + 1 < datos.length) {
+            datos.substring(i, i + 2).toIntOrNull(16)?.let { salida.add(it) }
+            i += 2
+        }
+        return salida
+    }
+
+    private fun limpiarLinea(linea: String): String {
+        var s = linea
+        if (s.contains(':')) s = s.substring(s.lastIndexOf(':') + 1)
+        return s.filter { it.isDigit() || it in 'A'..'F' || it in 'a'..'f' }
+    }
+
+    private fun normalizar(raw: String): String =
+        raw.uppercase().filter { it.isDigit() || it in 'A'..'F' }
+
+    private fun decodeDtc(b1: Int, b2: Int): String {
+        val prefijo = when ((b1 shr 6) and 0x03) {
+            0 -> "P"
+            1 -> "C"
+            2 -> "B"
+            else -> "U"
+        }
+        val d1 = (b1 shr 4) and 0x03
+        val d2 = b1 and 0x0F
+        val d3 = (b2 shr 4) and 0x0F
+        val d4 = b2 and 0x0F
+        return "$prefijo$d1$d2$d3$d4"
+    }
+}

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Silvia OBD2</string>
+    <string name="subtitle">Diagnóstico OBD2 universal · no afiliado a Nissan</string>
+    <string name="status_demo">Sin adaptador conectado · modo demostración (datos ilustrativos)</string>
+    <string name="live_title">Datos en tiempo real · simulación</string>
+    <string name="auto_on">⏸ Autoactualización: ON</string>
+    <string name="auto_off">▶ Autoactualización: OFF</string>
+    <string name="scan_demo">▶ Escanear DTC (simulación)</string>
+    <string name="scan_done">3 códigos simulados: P0301 · P0171 · P0455</string>
+    <string name="limits_demo">Solo lectura · sin airbags/SRS · sin alta tensión · odómetro intacto. Borrar DTC exige confirmación y bitácora.</string>
+    <string name="diag_full">▶ Diagnóstico completo (simulado)</string>
+    <string name="diag_running">Conectando… Mode 03 → 02 → 06 → 09</string>
+    <string name="diag_done">Diagnóstico completado</string>
+    <string name="diag_error">Error en el diagnóstico:</string>
+    <string name="diag_result_title">Informe de diagnóstico</string>
+    <string name="bt_title">Adaptador Bluetooth</string>
+    <string name="bt_hint">ELM327 Bluetooth (BLT) · dispositivos vinculados. Conexión SPP.</string>
+    <string name="bt_status_idle">Sin adaptador seleccionado</string>
+    <string name="bt_refresh">↻ Actualizar lista</string>
+    <string name="bt_test">▶ Probar adaptador (ATZ)</string>
+    <string name="bt_scan">▶ Escanear con Bluetooth</string>
+    <string name="bt_permission">Permiso Bluetooth no concedido</string>
+    <string name="bt_none">Sin dispositivos vinculados</string>
+    <string name="bt_ready">Dispositivos encontrados:</string>
+    <string name="bt_testing">Probando adaptador…</string>
+    <string name="bt_ok">Adaptador responde:</string>
+    <string name="bt_fail">Fallo del adaptador:</string>
+    <string name="freq">⏱ Frecuencia: %1$d Hz</string>
+    <string name="live_wait">Leyendo PID…</string>
+    <string name="live_error">Error leyendo PID en vivo:</string>
+    <string name="voice_hint">Avisos con voz Lia y vibración · la voz no lee emoji ni iconos</string>
+    <string name="clear_dtc">Borrar DTC (simulado · confirma y registra)</string>
+    <string name="clear_confirm_title">Confirmar borrado</string>
+    <string name="clear_confirm_msg">¿Borrar P0301 · P0171 · P0455? La operación quedará registrada en la bitácora. Borrar no repara la causa.</string>
+    <string name="clear_yes">Borrar</string>
+    <string name="clear_no">Cancelar</string>
+    <string name="clear_running">Borrando códigos…</string>
+    <string name="clear_done">Borrado simulado registrado en bitácora</string>
+    <string name="log_toggle">📒 Ver bitácora</string>
+    <string name="log_hide">📒 Ocultar bitácora</string>
+    <string name="log_clear_action">Borrar DTC</string>
+</resources>

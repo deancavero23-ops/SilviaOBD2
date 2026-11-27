@@ -1,0 +1,69 @@
+package com.silviaobd2.obd
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class Elm327ProtocolTest {
+
+    private fun protocolo(): Elm327Protocol {
+        val p = Elm327Protocol(SimulatedTransport())
+        p.initialize()
+        return p
+    }
+
+    @Test
+    fun decodificaTresDtcSimulados() {
+        val dtcs = protocolo().readDtc()
+        assertEquals(listOf("P0301", "P0171", "P0455"), dtcs.map { it.code })
+        assertEquals("Fallo de encendido cilindro 1", dtcs[0].description)
+        assertEquals("Mezcla pobre B1", dtcs[1].description)
+        assertEquals("Fuga evaporativa grande (EVAP)", dtcs[2].description)
+    }
+
+    @Test
+    fun decodificaFreezeFrame() {
+        val f = protocolo().readFreezeFrame()!!
+        assertEquals(2140, f.rpm)
+        assertEquals(64, f.speedKph)
+        assertEquals(88, f.coolantC)
+        assertEquals(38, f.loadPct)
+        assertEquals(21, f.tpsPct)
+        assertEquals(45, f.fuelPct)
+        assertEquals(14.1, f.voltage!!, 0.001)
+    }
+
+    @Test
+    fun decodificaContadoresMode06() {
+        val resultados = protocolo().readMode06()
+        val cilindro1 = resultados.first { it.mid == 1 && it.tid == 1 }
+        val cilindro4 = resultados.first { it.mid == 1 && it.tid == 4 }
+        assertEquals(5, resultados.size)
+        assertEquals(42, cilindro1.value)
+        assertEquals(1, cilindro4.value)
+        assertEquals(0, resultados.first { it.mid == 2 && it.tid == 1 }.value)
+    }
+
+    @Test
+    fun borrarDtcSimuladoDevuelveConfirmacion() {
+        assertTrue(protocolo().clearDtc())
+    }
+
+    @Test
+    fun fullScanCierraTransporte() {
+        val transporte = SimulatedTransport()
+        val informe = Elm327Protocol(transporte).fullScan()
+        assertEquals(3, informe.dtcs.size)
+        assertEquals("3N1AB6AP0BL123456", informe.vin)
+        assertFalse(transporte.isConnected)
+    }
+
+    @Test
+    fun perfilSentraQuedaProvisional() {
+        val perfil = Profiles.SENTRA_2011
+        assertFalse(perfil.motorConfirmado)
+        assertTrue(perfil.motor.contains("MR20DE"))
+        assertTrue(perfil.nota.contains("16 válvulas"))
+    }
+}

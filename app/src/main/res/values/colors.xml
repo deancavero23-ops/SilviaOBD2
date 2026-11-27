@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="silvia_fondo">#0B0B0C</color>
+    <color name="silvia_panel">#141518</color>
+    <color name="silvia_verde">#39FF14</color>
+    <color name="silvia_amarillo">#FFD400</color>
+    <color name="silvia_rojo">#FF2D2D</color>
+    <color name="silvia_gris">#9AA0A6</color>
+    <color name="silvia_blanco">#FFFFFF</color>
+</resources>

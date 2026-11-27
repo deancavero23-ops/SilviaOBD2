@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="Logotipo profesional de Silvia OBD2">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15181A"/>
+      <stop offset="0.6" stop-color="#0D0F10"/>
+      <stop offset="1" stop-color="#070808"/>
+    </linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6BFF4D"/>
+      <stop offset="0.5" stop-color="#39FF14"/>
+      <stop offset="1" stop-color="#1FBF0C"/>
+    </linearGradient>
+    <pattern id="rejilla" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0 L0 0 0 32" fill="none" stroke="#39FF14" stroke-width="1" opacity="0.05"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="400" rx="40" fill="url(#fondo)"/>
+  <rect width="1200" height="400" rx="40" fill="url(#rejilla)"/>
+  <rect x="8" y="8" width="1184" height="384" rx="34" fill="none" stroke="#39FF14" stroke-width="2" opacity="0.18"/>
+
+  <g transform="translate(26,26) scale(0.68)">
+    <path d="M256 50 L422 110 L422 252 C422 360 346 432 256 466 C166 432 90 360 90 252 L90 110 Z" fill="#0B0D0E" stroke="#39FF14" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M256 74 L398 126 L398 250 C398 340 336 404 256 436 C176 404 114 340 114 250 L114 126 Z" fill="none" stroke="#9AA0A6" stroke-width="2" opacity="0.28"/>
+    <text x="256" y="112" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#9AA0A6" letter-spacing="7">OBD2</text>
+    <line x1="150" y1="128" x2="362" y2="128" stroke="#39FF14" stroke-width="2" opacity="0.5"/>
+    <path d="M318 176 L246 176 L210 210 L210 244 L246 274 L302 274 L326 298 L326 326 L292 352 L198 352" fill="none" stroke="url(#s)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="318" cy="176" r="6" fill="#39FF14"/>
+    <circle cx="198" cy="352" r="6" fill="#39FF14"/>
+    <circle cx="256" cy="274" r="4" fill="#FFD400"/>
+    <line x1="132" y1="392" x2="380" y2="392" stroke="#FFD400" stroke-width="3"/>
+    <circle cx="212" cy="430" r="7" fill="#39FF14"/>
+    <circle cx="256" cy="434" r="7" fill="#FFD400"/>
+    <circle cx="300" cy="430" r="7" fill="#FF2D2D"/>
+  </g>
+
+  <text x="398" y="184" font-family="Segoe UI, Arial, sans-serif" font-size="112" font-weight="600" fill="#39FF14" letter-spacing="3">SILVIA</text>
+  <text x="404" y="258" font-family="Segoe UI, Arial, sans-serif" font-size="70" font-weight="600" fill="#FFFFFF" letter-spacing="18">OBD2</text>
+  <line x1="404" y1="284" x2="1010" y2="284" stroke="#FFD400" stroke-width="3"/>
+  <line x1="1022" y1="284" x2="1120" y2="284" stroke="#FF2D2D" stroke-width="3"/>
+  <text x="406" y="330" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="500" fill="#9AA0A6" letter-spacing="1">Diagnóstico OBD2 universal · no afiliado a Nissan</text>
+  <text x="406" y="362" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="500" fill="#6F767C">Tablero digital · DTC · sensores · inyectores · CVT · informes</text>
+</svg>

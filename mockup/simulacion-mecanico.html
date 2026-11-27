@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silvia OBD2 · simulación de mecánico</title>
+<style>
+  :root{--bg:#0B0B0C;--panel:#141518;--green:#39FF14;--yellow:#FFD400;--red:#FF2D2D;--gray:#9AA0A6;--white:#FFFFFF}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;background:var(--bg);color:var(--gray);font-family:Segoe UI,Arial,sans-serif}
+  h1{color:var(--green);font-size:24px;margin:0 0 4px}
+  h2{color:var(--white);font-size:17px;margin:0 0 12px}
+  .cab{display:flex;align-items:center;gap:14px;max-width:1100px;margin:0 auto 22px}
+  .cab img{width:64px;height:64px}
+  .wrap{max-width:1100px;margin:0 auto}
+  .card{background:var(--panel);border:1px solid #22282C;border-radius:14px;padding:16px;margin-bottom:16px}
+  .btn{background:#22282C;color:var(--white);border:1px solid #3A4246;border-radius:10px;padding:10px 14px;font-size:14px;cursor:pointer;margin:4px 4px 4px 0}
+  .btn:hover{border-color:var(--green)}
+  .btn.verde{background:var(--green);color:#0B0B0C;border-color:var(--green);font-weight:700}
+  .btn.rojo{background:var(--red);color:#0B0B0C;border-color:var(--red);font-weight:700}
+  .chip{display:inline-block;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;margin-left:8px;vertical-align:middle}
+  .bad{background:rgba(255,45,45,.18);color:var(--red);border:1px solid var(--red)}
+  .warn{background:rgba(255,212,0,.14);color:var(--yellow);border:1px solid var(--yellow)}
+  .ok{background:rgba(57,255,20,.12);color:var(--green);border:1px solid var(--green)}
+  .off{background:rgba(154,160,166,.12);color:var(--gray);border:1px solid #4A5055}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+  .dato{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #20262A;font-size:13px}
+  .dato b{color:var(--white);font-weight:600}
+  ol{margin:6px 0 0;padding-left:22px;font-size:13px;line-height:1.7}
+  li::marker{color:var(--green)}
+  .ruta{font-size:11px;color:var(--yellow);letter-spacing:.4px;margin:8px 0 0}
+  .oculto{display:none}
+  #salida{font-family:Consolas,monospace;font-size:12px;background:#080A0B;border:1px solid #22282C;border-radius:10px;padding:12px;min-height:120px;color:var(--green);white-space:pre-wrap}
+  .fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .nota{font-size:12px;line-height:1.6}
+  a{color:var(--green)}
+</style>
+</head>
+<body>
+<div class="cab"><img src="logo-u.png?v=7" alt="Logo"><div><h1>Silvia OBD2 · simulación de mecánico</h1><div>Prueba simulada · 3 códigos distintos · no modifica la maqueta aprobada</div></div></div>
+
+<div class="wrap">
+  <div class="card">
+    <h2>1. Escaneo simulado (ELM327 → CAN)</h2>
+    <div class="fila">
+      <button class="btn verde" onclick="escanear()">▶ Ejecutar escaneo</button>
+      <button class="btn" onclick="limpiar()">Limpiar</button>
+      <span id="contador">0 / 3 códigos</span>
+    </div>
+    <div id="salida">Esperando escaneo…</div>
+  </div>
+
+  <div class="card oculto" id="resultados">
+    <h2>2. Códigos encontrados y ruta en la app</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="tit"><b>P0301</b> · Fallo de encendido cilindro 1 <span class="chip bad">URGENTE</span></div>
+        <div class="dato"><span>Modo 06</span><b>C1 = 42 eventos</b></div>
+        <div class="dato"><span>Freeze frame</span><b>2.140 rpm · 64 km/h · 88 °C</b></div>
+        <div class="dato"><span>Trims / O2</span><b>+8,2 % / +14,7 % · 0,21 V</b></div>
+        <div class="ruta">RUTA: DTC → Freeze → Mode $06 → Sensores → Inyectores → Modo técnico → Informe</div>
+        <ol>
+          <li>Abrir <b>DTC</b> y confirmar P0301.</li>
+          <li>Ver <b>Datos congelados</b>: rpm, carga, agua y trims al momento del fallo.</li>
+          <li>Ir a <b>Mode $06</b>: comparar misfire C1 (42) contra C2-C4 (0/0/1).</li>
+          <li>En <b>Sensores</b>, leer MAF, MAP, IAT, trims y O2 B1S1 en caliente.</li>
+          <li>En <b>Inyectores</b>, prueba general y asistida del cilindro 1 (manual, sin corte por ELM327).</li>
+          <li>En <b>Modo técnico</b>, seguir: inyector → bujía → bobina → compresión.</li>
+          <li>Reparar, <b>borrar códigos con confirmación</b>, ciclo de conducción, readiness y reescanear.</li>
+          <li>Compartir <b>PDF</b> con freeze frame y tabla de inyectores.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <div class="tit"><b>P0171</b> · Mezcla pobre B1 <span class="chip warn">REVISAR</span></div>
+        <div class="dato"><span>Trims</span><b>+8,2 % / +14,7 %</b></div>
+        <div class="dato"><span>MAF / MAP</span><b>4,8 g/s · 31 / 101 kPa</b></div>
+        <div class="dato"><span>O2 B1S1</span><b>0,21 V (pobre)</b></div>
+        <div class="ruta">RUTA: DTC → Freeze → Sensores → Inyectores (general) → Emisiones → Informe</div>
+        <ol>
+          <li>Abrir <b>DTC</b> y ver trims altos.</li>
+          <li>Contrastar con <b>Freeze frame</b> de P0301 (misma condición de carga).</li>
+          <li>En <b>Sensores</b>, revisar MAF, MAP, IAT, caudal, consumo y O2 B1S1/B1S2.</li>
+          <li>Descartar fuga de vacío, filtro obstruido y sensor MAF sucio.</li>
+          <li>En <b>Inyectores</b>, comparar los 4 cilindros con la prueba general.</li>
+          <li>Ver <b>Emisiones/readiness</b> y anotar antes de borrar.</li>
+          <li>Corregir causa, borrar con confirmación y hacer ciclo de conducción.</li>
+          <li>Reescanear y guardar en <b>Informe</b>.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <div class="tit"><b>P0455</b> · Fuga evaporativa grande <span class="chip warn">REVISAR</span></div>
+        <div class="dato"><span>Readiness</span><b>evaporativo pendiente (9 de 11)</b></div>
+        <div class="dato"><span>Mode $06</span><b>monitor evaporativo pendiente</b></div>
+        <div class="dato"><span>PID purga</span><b>sin dato en esta ECU</b></div>
+        <div class="ruta">RUTA: DTC → Emisiones → Mode $06 → Sensores → inspección física → Informe</div>
+        <ol>
+          <li>Abrir <b>DTC</b> y confirmar P0455.</li>
+          <li>Ir a <b>Emisiones</b>: verificar que evaporativo está pendiente.</li>
+          <li>En <b>Mode $06</b>, confirmar monitor evaporativo incompleto.</li>
+          <li>En <b>Sensores</b>, la app marca «sin dato en esta ECU» para purga: no inventa valor.</li>
+          <li>Inspección física: tapa de combustible, ventosa (EVAP canister purge) y mangueras.</li>
+          <li>Reparar, borrar con confirmación y completar ciclo de conducción.</li>
+          <li>Volver a <b>Emisiones</b> hasta que readiness pase a completo.</li>
+          <li>Guardar resultado en <b>Informe y bitácora</b>.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="nota">Los tres códigos son simulados y coherentes con los datos de la maqueta: el monitor de catalizador está aprobado, por eso no aparece P0420.</p>
+    <button class="btn" onclick="window.open('index-v5.html','_blank')">📱 Abrir maqueta de 17 pantallas</button>
+  </div>
+
+  <div class="card">
+    <h2>3. Auditoría de sensores y componentes</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="tit"><b>Presentes y verificados</b> <span class="chip ok">33 LECTURAS</span></div>
+        <div class="dato"><span>Pantallas</span><b>17 + menú = 18</b></div>
+        <div class="dato"><span>Movimiento</span><b>velocidad, rpm, aceleración, altitud GPS, marcha TCM</b></div>
+        <div class="dato"><span>Combustible</span><b>hoy / semana / total, caudal, L/100, kWh/100, km/kWh, Power from MAF</b></div>
+        <div class="dato"><span>Admisión</span><b>avance, IAT, MAP/baro, MAF, carga, inyección</b></div>
+        <div class="dato"><span>Mariposa y pedal</span><b>11 / 45 / 47 / 49-4B / 5A</b></div>
+        <div class="dato"><span>Otros</span><b>refrigerante, O2, trims, voltaje, aceite, ABS, catalizador</b></div>
+        <div class="dato"><span>Etiquetas</span><b>OBD · CALC · GPS · «sin dato en esta ECU»</b></div>
+      </div>
+      <div class="card">
+        <div class="tit"><b>Posibles faltas detectadas</b> <span class="chip warn">3 PENDIENTES</span></div>
+        <div class="dato"><span>Temp. aceite CVT (ATF)</span><b style="color:var(--yellow)">no listada · recomendada</b></div>
+        <div class="dato"><span>Estado/carga de batería</span><b style="color:var(--yellow)">solo voltaje 14,1 V</b></div>
+        <div class="dato"><span>Presión de riel / EGR</span><b style="color:var(--gray)">no aplica o sin PID</b></div>
+        <p class="nota">No son errores de la maqueta: son mejoras opcionales para la futura app real. Nada de esto modifica el diseño ya aprobado.</p>
+        <div class="dato"><span>Exclusiones correctas</span><b>sin airbags/SRS, sin alta tensión, odómetro solo lectura</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const lineas = [
+  '> init ELM327… OK',
+  '> protocolo CAN 11 bit 500 kbps… OK',
+  '> VIN parcial… Nissan MR20DE / JF011E',
+  '> MODE 03 - solicitar DTC…',
+  '  [1] P0301  Fallo de encendido cilindro 1   [CONFIRMADO]',
+  '  [2] P0171  Mezcla pobre B1                 [CONFIRMADO]',
+  '  [3] P0455  Fuga evaporativa grande         [PENDIENTE]',
+  '> MODE 02 - freeze frame guardado para P0301… OK',
+  '> MODE 06 - monitores: C1=42, C2=0, C3=0, C4=1',
+  '> readiness: 9 de 11 (evaporativo pendiente)',
+  '> FIN: 3 códigos distintos encontrados'
+];
+let paso = 0;
+function escanear(){
+  if(paso >= lineas.length) limpiar();
+  const out = document.getElementById('salida');
+  const n = Math.min(paso + 2, lineas.length);
+  out.textContent = lineas.slice(0, n).join('\n');
+  paso = n;
+  const codigos = lineas.slice(0, n).filter(l => l.trim().startsWith('[')).length;
+  document.getElementById('contador').textContent = codigos + ' / 3 códigos';
+  if(codigos === 3) document.getElementById('resultados').classList.remove('oculto');
+  else document.getElementById('resultados').classList.add('oculto');
+}
+function limpiar(){
+  paso = 0;
+  document.getElementById('salida').textContent = 'Esperando escaneo…';
+  document.getElementById('contador').textContent = '0 / 3 códigos';
+  document.getElementById('resultados').classList.add('oculto');
+}
+</script>
+</body>
+</html>

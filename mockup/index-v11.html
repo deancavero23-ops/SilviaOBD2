@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silvia OBD2 · vista previa profesional</title>
+<style>
+  :root{--bg:#0B0B0C;--panel:#141518;--green:#39FF14;--yellow:#FFD400;--red:#FF2D2D;--gray:#9AA0A6;--white:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at 50% -10%,#1c2022 0,#08090A 62%);color:var(--white);
+       font-family:"Segoe UI",Arial,sans-serif;min-height:100vh;padding:26px 16px 60px}
+  .cabecera{max-width:1100px;margin:0 auto 24px;text-align:center}
+  .etiqueta{display:inline-block;background:#101315;border:1px solid rgba(57,255,20,.35);color:var(--green);
+    border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;letter-spacing:1px}
+  .cabecera img{width:min(100%,540px);height:auto;margin-top:12px}
+  .cabecera p{color:var(--gray);font-size:14px;margin:6px 0 0}
+  .marco{max-width:1100px;margin:0 auto;display:flex;gap:38px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+  .telefono{width:392px;height:818px;background:var(--bg);border:10px solid #23262A;border-radius:48px;
+    box-shadow:0 30px 80px rgba(0,0,0,.72),0 0 0 2px #3a3d42;overflow:hidden;position:relative;flex:none}
+  .barra{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;color:var(--gray);background:var(--panel)}
+  .app{padding:12px 18px 86px;height:calc(100% - 32px);overflow-y:auto}
+  .app::-webkit-scrollbar{width:0}
+  .logo-app{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+  .logo-app img{width:44px;height:44px}
+  .logo-app b{font-size:18px;letter-spacing:1px;color:var(--green)}
+  .logo-app small{display:block;color:var(--gray);font-size:9px;letter-spacing:.4px}
+  .seccion{display:none}.seccion.activa{display:block}
+  h2{font-size:20px;margin:2px 0 13px}
+  .tarjeta{background:var(--panel);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:13px;margin-bottom:11px}
+  .tit{font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .chip{font-size:10px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap}
+  .chip.ok{background:rgba(57,255,20,.14);color:var(--green);border:1px solid rgba(57,255,20,.4)}
+  .chip.warn{background:rgba(255,212,0,.14);color:var(--yellow);border:1px solid rgba(255,212,0,.4)}
+  .chip.bad{background:rgba(255,45,45,.14);color:var(--red);border:1px solid rgba(255,45,45,.4)}
+  .chip.off{background:rgba(154,160,166,.12);color:var(--gray);border:1px solid rgba(154,160,166,.3)}
+  .chip.calc{background:rgba(57,255,20,.07);color:var(--green);border:1px dashed rgba(57,255,20,.45)}
+  .chip.gps{background:rgba(255,212,0,.10);color:var(--yellow);border:1px dashed rgba(255,212,0,.45)}
+  .dato{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.055)}
+  .dato:last-child{border:0}
+  .btn{width:100%;border:0;border-radius:15px;padding:14px 16px;margin:0 0 10px;font-size:15px;font-weight:800;
+       display:flex;align-items:center;gap:11px;color:#061006;cursor:pointer;text-align:left}
+  .btn .ico{width:26px;text-align:center;font-size:18px}
+  .btn.verde{background:var(--green);box-shadow:0 8px 24px rgba(57,255,20,.2)}
+  .btn.oscuro{background:var(--panel);color:var(--white);border:1px solid rgba(255,255,255,.10)}
+  .btn.amarillo{background:var(--yellow)}
+  .btn.rojo{background:var(--red);color:#fff}
+  .btn.gris{background:var(--panel);color:var(--gray);border:1px solid rgba(255,255,255,.08)}
+  .estado{background:linear-gradient(135deg,#10210f,#141518);border:2px solid var(--green);
+    border-radius:17px;padding:12px 14px;margin-bottom:12px}
+  .estado .fila{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--green);font-size:14px}
+  .punto{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+  .estado p{margin:6px 0 0;color:var(--gray);font-size:11px;line-height:1.45}
+  /* alertas en tiempo real */
+  .dato.nivel-ok b{color:var(--green)}
+  .dato.nivel-warn b{color:var(--yellow)}
+  .dato.nivel-bad b{color:var(--red)}
+  .dato.nivel-off b{color:var(--gray)}
+  .aviso{border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:12px;font-weight:700;border:1px solid}
+  .aviso.ok{background:rgba(57,255,20,.10);border-color:var(--green);color:var(--green)}
+  .aviso.warn{background:rgba(255,212,0,.12);border-color:var(--yellow);color:var(--yellow)}
+  .aviso.bad{background:rgba(255,45,45,.13);border-color:var(--red);color:var(--red)}
+  .mini-botones{display:flex;gap:6px;margin-bottom:10px}
+  .mini-botones .btn{margin:0;font-size:11px;padding:9px 6px;justify-content:center}  /* tablero digital */
+  .cluster{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 12px}
+  .dial{width:158px;height:158px;border-radius:50%;position:relative;
+    background:conic-gradient(from 215deg,var(--green) 0deg 240deg,var(--yellow) 240deg 285deg,var(--red) 285deg 325deg,transparent 325deg 360deg);
+    -webkit-mask:radial-gradient(circle,transparent 57%,#000 58%);mask:radial-gradient(circle,transparent 57%,#000 58%)}
+  .valor{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:42px;font-weight:800;color:var(--green);line-height:1;text-shadow:0 0 18px rgba(57,255,20,.35)}
+  .valor small{font-size:10px;color:var(--gray);letter-spacing:2px;margin-top:6px;font-weight:600}
+  .mini{display:flex;flex-direction:column;gap:8px;width:150px}
+  .mini .dato{font-size:11px;padding:4px 0}
+  .barras{margin-top:2px}
+  .barra{height:8px;border-radius:4px;background:#23262A;overflow:hidden;margin:4px 0 9px}
+  .barra i{display:block;height:100%;border-radius:4px}
+  .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .menu-grid button{background:var(--panel);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:12px 9px;
+    color:var(--white);font-size:11px;font-weight:700;cursor:pointer;text-align:left;display:flex;gap:7px;align-items:center}
+  .menu-grid button b{color:var(--green);font-size:12px}
+  .menu-grid button span{font-size:16px}
+  .nav{position:absolute;bottom:0;left:0;right:0;height:68px;background:#101114;border-top:1px solid rgba(255,255,255,.08);
+    display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+  .nav button{background:none;border:0;color:var(--gray);font-size:10px;display:flex;flex-direction:column;align-items:center;
+    gap:3px;cursor:pointer;width:20%}
+  .nav button.activo{color:var(--green)}
+  .nav button i{font-style:normal;font-size:19px}
+  .lado{width:430px;max-width:100%}
+  .lado h3{font-size:18px;margin:0 0 10px;color:var(--green)}
+  .bloque{background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:17px;margin-bottom:15px}
+  .bloque p,.bloque li{color:var(--gray);font-size:13px;line-height:1.6}
+  .bloque ul{padding-left:18px;margin:7px 0 0}
+  .leyenda{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+  .nota{font-size:11px;color:var(--gray);text-align:center;margin-top:22px;line-height:1.6}
+  ol{margin:6px 0 0;padding-left:18px;color:var(--gray);font-size:12px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div class="cabecera">
+  <span class="etiqueta">VISTA PREVIA · LOGO DEFINITIVO SILVIA OBD2</span>
+  <img src="logo-u.png?v=5" alt="Logotipo profesional de Silvia OBD2">
+  <p>Logo PNG definitivo de Silvia OBD2, con fondo transparente. Pulsa los botones para recorrer las 17 pantallas.</p>
+</div>
+
+<div class="marco">
+  <div class="telefono">
+    <div class="barra"><span>9:41</span><span>● ▮ ▰ 100%</span></div>
+    <div class="app">
+
+      <!-- 1 TABLERO DIGITAL -->
+      <section class="seccion activa" id="tablero">
+        <div class="logo-app"><img src="logo-u-icon.png?v=5" alt="Logo Silvia OBD2"><div><b>SILVIA OBD2</b><small>TABLERO DIGITAL · SENTRA 2011</small></div></div>
+        <div class="cluster">
+          <div style="position:relative">
+            <div class="dial"></div>
+            <div class="valor">0<small>KM/H</small></div>
+          </div>
+          <div class="mini">
+            <div class="dato"><span>RPM</span><b>1.480</b></div>
+            <div class="dato"><span>Marcha</span><b>D</b></div>
+            <div class="dato"><span>Agua</span><b>91 °C</b></div>
+            <div class="dato"><span>Volt</span><b>14,1 V</b></div>
+          </div>
+        </div>
+        <div class="barras">
+          <div class="tit" style="font-size:11px;color:var(--gray)">Combustible <span>62 %</span></div>
+          <div class="barra"><i style="width:62%;background:var(--green)"></i></div>
+          <div class="tit" style="font-size:11px;color:var(--gray)">Temperatura <span>Normal</span></div>
+          <div class="barra"><i style="width:55%;background:var(--yellow)"></i></div>
+        </div>
+        <div class="estado"><div class="fila"><span class="punto"></span> Conectado · ELM327 BLE</div>
+          <p>Nissan Sentra 2011 · MR20DE · CVT JF011E<br>Perfil cargado · 9 ECU identificadas</p></div>
+        <button class="btn oscuro" onclick="ir('tiempo')">📈 Ver datos en tiempo real</button>
+        <button class="btn gris" onclick="ir('menu')">☰ Ver las 17 pantallas</button>
+      </section>
+
+      <!-- 2 TIEMPO REAL -->
+      <section class="seccion" id="tiempo">
+        <h2>Datos en tiempo real</h2>
+        <div id="aviso" class="aviso ok">✔ Todos los parámetros dentro de rango</div>
+        <div class="tarjeta"><div class="tit">Panel principal <span class="chip ok">EN DIRECTO</span></div>
+          <div class="dato nivel-ok"><span>RPM / carga</span><b id="v-rpm">2.140 · 38 %</b></div>
+          <div class="dato nivel-ok"><span>MAF / TPS</span><b id="v-maf">4,8 g/s · 21 %</b></div>
+          <div class="dato nivel-ok"><span>STFT / LTFT</span><b id="v-trims">+8,2 % / +14,7 %</b></div>
+          <div class="dato nivel-ok"><span>Voltaje ECU</span><b id="v-voltaje">14,1 V</b></div>
+          <div class="dato nivel-ok"><span>Agua / ATF CVT</span><b id="v-temp">91 °C / 78 °C</b></div>
+          <div class="dato nivel-ok"><span>Misfire C1 · modo $06</span><b id="v-misfire">0 eventos</b></div>
+        </div>
+        <div class="tarjeta"><div class="tit">Umbrales y estado <span class="chip warn">MONITOREO</span></div>
+          <div class="dato nivel-ok" id="e-rpm"><span>RPM altos</span><b>OK</b></div>
+          <div class="dato nivel-ok" id="e-maf"><span>MAF incoherente</span><b>OK</b></div>
+          <div class="dato nivel-ok" id="e-trims"><span>Trims fuera de rango</span><b>OK</b></div>
+          <div class="dato nivel-ok" id="e-voltaje"><span>Voltaje bajo/alto</span><b>OK</b></div>
+          <div class="dato nivel-ok" id="e-temp"><span>Agua / ATF CVT</span><b>OK</b></div>
+          <div class="dato nivel-ok" id="e-misfire"><span>Fallos por cilindro</span><b>OK</b></div>
+        </div>
+        <div class="mini-botones">
+          <button class="btn verde" onclick="simular(0)">Normal</button>
+          <button class="btn amarillo" onclick="simular(1)">Alerta</button>
+          <button class="btn rojo" onclick="simular(2)">Fallo</button>
+        </div>
+        <button class="btn oscuro" id="btn-auto" onclick="toggleAuto()">⏸ Autoactualización: ON</button>
+        <p style="color:var(--gray);font-size:11px;line-height:1.5">Con <b>Autoactualización: ON</b> los valores cambian solos cada 1,8 s y los avisos aparecen al superar un umbral. En la app real el sondeo de PIDs va a 1-5 Hz según el adaptador; umbrales configurables, aviso con vibración y voz Lia (sin leer emoji). Un dato ausente se marca «sin dato en esta ECU» y nunca se inventa.</p>
+        <button class="btn verde" onclick="ir('grabacion')">▶ Grabar datos</button>
+        <button class="btn oscuro" onclick="ir('aceleracion')">⏱ Medir aceleración</button>
+        <button class="btn oscuro" onclick="ir('tecnico')">🧰 Ver causa probable</button>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- 3 SENSORES -->
+      <section class="seccion" id="sensores">
+        <h2>Todos los sensores</h2>
+        <div class="tarjeta"><div class="tit">Movimiento y GPS <span class="chip gps">GPS + OBD</span></div>
+          <div class="dato"><span>Velocidad · PID 0D</span><b>0 km/h</b></div>
+          <div class="dato"><span>Aceleración · calculada</span><b>0,00 m/s²</b></div>
+          <div class="dato"><span>Altitud GPS</span><b>37 m · señal OK</b></div>
+          <div class="dato"><span>RPM · PID 0C</span><b>1.480</b></div>
+          <div class="dato"><span>Marcha · TCM</span><b>D</b></div>
+        </div>
+        <div class="tarjeta"><div class="tit">Combustible y energía <span class="chip calc">OBD + CALC</span></div>
+          <div class="dato"><span>Nivel depósito · 2F</span><b>62 %</b></div>
+          <div class="dato"><span>Caudal · 5E</span><b>1,8 L/h</b></div>
+          <div class="dato"><span>Combustible hoy</span><b>1,42 L</b></div>
+          <div class="dato"><span>Usado esta semana</span><b>8,76 L</b></div>
+          <div class="dato"><span>Usado total</span><b>1.284,30 L</b></div>
+          <div class="dato"><span>Consumo instantáneo</span><b>6,4 L/100 km</b></div>
+          <div class="dato"><span>Energía equivalente</span><b>57,0 kWh/100 km</b></div>
+          <div class="dato"><span>Distancia / energía</span><b>1,8 km/kWh eq.</b></div>
+          <div class="dato"><span>Power from MAF</span><b>4,0 kW est.</b></div>
+        </div>
+        <div class="tarjeta"><div class="tit">Encendido y admisión <span class="chip ok">OBD</span></div>
+          <div class="dato"><span>Avance de encendido · 0E</span><b>14,5° BTDC</b></div>
+          <div class="dato"><span>Temp. colector / IAT · 0F</span><b>38 °C</b></div>
+          <div class="dato"><span>Superficie colector · 84</span><b>sin dato en esta ECU</b></div>
+          <div class="dato"><span>MAP / barométrica · 0B / 33</span><b>31 / 101 kPa</b></div>
+          <div class="dato"><span>MAF · 10</span><b>4,8 g/s</b></div>
+          <div class="dato"><span>Carga absoluta · 43</span><b>38 %</b></div>
+          <div class="dato"><span>Avance inyección · 5D</span><b>-2,1°</b></div>
+        </div>
+        <div class="tarjeta"><div class="tit">Mariposa y pedal <span class="chip ok">OBD</span></div>
+          <div class="dato"><span>Posición mariposa · 11</span><b>21 %</b></div>
+          <div class="dato"><span>Mariposa relativa · 45</span><b>24 %</b></div>
+          <div class="dato"><span>Mariposa absoluta B · 47</span><b>12 %</b></div>
+          <div class="dato"><span>Pedal D / E / F · 49‑4B</span><b>18 / 18 / 18 %</b></div>
+          <div class="dato"><span>Pedal relativo · 5A</span><b>18 %</b></div>
+        </div>
+        <div class="tarjeta"><div class="tit">Otros sistemas <span class="chip off">SOLO LECTURA</span></div>
+          <div class="dato"><span>Refrigerante · 05</span><b>91 °C</b></div>
+          <div class="dato"><span>O2 B1S1 / B1S2</span><b>0,21 / 0,68 V</b></div>
+          <div class="dato"><span>Trims B1 · 06 / 07</span><b>+8,2 / +14,7 %</b></div>
+          <div class="dato"><span>Voltaje ECU · 42</span><b>14,1 V</b></div>
+          <div class="dato"><span>Temp. aceite · 5C</span><b>sin dato en esta ECU</b></div>
+          <div class="dato"><span>ABS / interruptor · A9</span><b>no activo · solo lectura</b></div>
+          <div class="dato"><span>Catalizador · 3C‑3F</span><b>sin dato en esta ECU</b></div>
+        </div>
+        <div class="tarjeta"><div class="tit">Componentes añadidos <span class="chip calc">OBD + CALC</span></div>
+          <div class="dato"><span>Temp. aceite CVT (ATF) · perfil Nissan</span><b>78 °C · solo lectura</b></div>
+          <div class="dato"><span>Batería 12 V · SoC estimado</span><b>87 % · CALC</b></div>
+          <div class="dato"><span>Corriente batería 12 V</span><b>-3,2 A · CALC</b></div>
+          <div class="dato"><span>Presión de riel · PID 23</span><b>sin dato en esta ECU</b></div>
+          <div class="dato"><span>EGR · 2C / 2E</span><b>sin dato en esta ECU</b></div>
+        </div>
+        <div class="tarjeta"><div class="tit">Vehículo eléctrico <span class="chip gps">EV · CAN</span></div>
+          <div class="dato"><span>SoC batería de tracción</span><b>68 % · OBD (EV)</b></div>
+          <div class="dato"><span>Tensión batería de tracción</span><b>392 V · solo lectura</b></div>
+          <div class="dato"><span>Corriente de batería</span><b>+42 A · descarga</b></div>
+          <div class="dato"><span>Potencia del motor</span><b>16,5 kW · OBD (EV)</b></div>
+          <div class="dato"><span>Regeneración</span><b>-8,2 kW · CALC</b></div>
+          <div class="dato"><span>Energía usada</span><b>4,7 kWh · acumulado local</b></div>
+          <div class="dato"><span>Autonomía estimada</span><b>142 km · CALC</b></div>
+          <div class="dato"><span>Temp. batería / inversor</span><b>31 / 46 °C · solo lectura</b></div>
+          <div class="dato"><span>Estado de carga</span><b>sin dato en esta ECU</b></div>
+        </div>
+        <p style="color:var(--gray);font-size:11px;line-height:1.5">Los valores <b>CALC</b> se calculan en el móvil con datos OBD; <b>GPS</b> viene del teléfono con permiso opcional. Si una ECU no entrega un PID, aparece «sin dato en esta ECU». En eléctricos, la batería de tracción se lee solo por OBD/CAN: la app no interviene en alta tensión. Nunca se inventa un valor.</p>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- 4 DTC -->
+      <section class="seccion" id="dtc">
+        <h2>Fallas DTC</h2>
+        <div class="tarjeta"><div class="tit">P0301 · Encendido cilindro 1 <span class="chip bad">URGENTE</span></div>
+          <div class="dato"><span>Estado</span><b>CONFIRMADO</b></div>
+          <div class="dato"><span>Causa probable</span><b>Inyector / bujía / bobina</b></div></div>
+        <div class="tarjeta"><div class="tit">P0171 · Mezcla pobre B1 <span class="chip warn">REVISAR</span></div>
+          <div class="dato"><span>Estado</span><b>CONFIRMADO</b></div>
+          <div class="dato"><span>Trims</span><b>+8,2 % / +14,7 %</b></div></div>
+        <div class="tarjeta"><div class="tit">P0455 · Fuga evaporativa grande <span class="chip warn">REVISAR</span></div>
+          <div class="dato"><span>Estado</span><b>PENDIENTE</b></div>
+          <div class="dato"><span>Evaporativo</span><b>readiness pendiente · 9 de 11</b></div>
+          <div class="dato"><span>Purga EVAP</span><b style="color:var(--gray)">sin dato en esta ECU</b></div></div>
+        <button class="btn rojo">🗑 Borrar códigos (confirmación)</button>
+        <button class="btn oscuro" onclick="ir('tecnico')">🧰 Modo técnico</button>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- 5 FREEZE FRAME -->
+      <section class="seccion" id="freeze">
+        <h2>Datos congelados</h2>
+        <div class="tarjeta"><div class="tit">Foto al guardarse P0301 <span class="chip warn">MOD02</span></div>
+          <div class="dato"><span>RPM</span><b>2.140</b></div>
+          <div class="dato"><span>Carga</span><b>38 %</b></div>
+          <div class="dato"><span>Velocidad</span><b>64 km/h</b></div>
+          <div class="dato"><span>Agua</span><b>88 °C</b></div>
+          <div class="dato"><span>Combustible</span><b>STFT +9,1 %</b></div>
+        </div>
+        <button class="btn oscuro" onclick="ir('informe')">📄 Incluir en informe</button>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- 6 MODE 06 -->
+      <section class="seccion" id="modo06">
+        <h2>Monitores no continuos · Mode $06</h2>
+        <div class="tarjeta"><div class="tit">Fallos de encendido por cilindro <span class="chip bad">C1 ALTO</span></div>
+          <div class="dato"><span>Cilindro 1</span><b style="color:var(--red)">42 eventos</b></div>
+          <div class="dato"><span>Cilindro 2</span><b style="color:var(--green)">0</b></div>
+          <div class="dato"><span>Cilindro 3</span><b style="color:var(--green)">0</b></div>
+          <div class="dato"><span>Cilindro 4</span><b style="color:var(--green)">1</b></div>
+        </div>
+        <div class="tarjeta"><div class="tit">Otros monitores <span class="chip ok">OK</span></div>
+          <div class="dato"><span>Catalizador</span><b>aprobado</b></div>
+          <div class="dato"><span>Evaporativo</span><b>pendiente</b></div></div>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- 7 MIS CARROS -->
+      <section class="seccion" id="coches">
+        <h2>Mis carros</h2>
+        <div class="tarjeta"><div class="tit">Nissan Sentra 2011 <span class="chip ok">ACTIVO</span></div>
+          <div class="dato"><span>Motor / caja</span><b>2.0 16V · MR20DE provisional · JF011E</b></div>
+          <div class="dato"><span>Perfil</span><b>Nissan + OBD-II</b></div>
+          <div class="dato"><span>Último scan</span><b>hoy, 148.320 km</b></div></div>
+          <p style="color:var(--gray);font-size:11px;margin:6px 0 0">Dato del usuario: motor <b>2.0 de 16 válvulas</b>. Perfil <b>MR20DE provisional</b> hasta confirmar con VIN/ECU al conectar el ELM327 Bluetooth.</p>
+        <div class="tarjeta"><div class="tit">Vehículo eléctrico genérico <span class="chip ok">PERFIL EV</span></div>
+          <div class="dato"><span>Perfil</span><b>OBD-II + CAN · solo lectura</b></div>
+          <div class="dato"><span>Datos EV</span><b>SoC, potencia, energía, regeneración y temperaturas</b></div>
+          <div class="dato"><span>Límite</span><b>sin intervención en alta tensión</b></div></div>
+        <div class="tarjeta"><div class="tit">Perfiles disponibles <span class="chip ok">MULTIMARCA</span></div>
+          <div class="dato"><span>Japonesas</span><b>Toyota · Lexus · Nissan · Infiniti · Mazda · Mitsubishi · Subaru · Honda · Acura · Suzuki · Isuzu</b></div>
+          <div class="dato"><span>Coreanas</span><b>Hyundai · Kia</b></div>
+          <div class="dato"><span>Americanas</span><b>Chevrolet · Ford · GM · Chrysler · Jeep · Dodge · Buick · Cadillac</b></div>
+          <div class="dato"><span>Europeas</span><b>Fiat · Peugeot · Citroën · Opel · Renault · Dacia · VW · Skoda · Seat · Audi · Mercedes-Benz · BMW · Volvo · Ford Europa</b></div>
+          <div class="dato"><span>Eléctricos</span><b>Tesla · BYD · MG · Nissan Leaf · Renault Zoe · perfil EV genérico</b></div>
+          <div class="dato"><span>Respaldo</span><b>OBD-II genérico para cualquier marca no listada</b></div>
+          <p style="color:var(--gray);font-size:11px;margin:8px 0 0">Perfil = ajustes y PIDs específicos. Si la ECU no entrega un dato aparece «sin dato en esta ECU». Codificación y servicios solo en modelos compatibles.</p>
+        </div>
+        <div class="tarjeta"><div class="tit">Añadir otro vehículo <span class="chip off">MULTIMARCA</span></div>
+          <p style="color:var(--gray);font-size:12px;margin:7px 0 0">Carga marca, modelo, año, motor y caja. La app elige el perfil y avisa si un PID no existe.</p></div>
+        <button class="btn verde">➕ Añadir coche</button>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- 8 CONFIGURACIÓN -->
+      <section class="seccion" id="config">
+        <h2>Configuración</h2>
+        <div class="tarjeta"><div class="dato"><span>Adaptador</span><b>ELM327 Bluetooth (SPP) · BLT</b></div>
+          <div class="dato"><span>Segundo plano</span><b>activado</b></div>
+          <div class="dato"><span>Velocidad</span><b>optimizada</b></div>
+          <div class="dato"><span>Idioma</span><b>español</b></div>
+          <div class="dato"><span>Voces Lia</span><b>MP3 femeninas</b></div>
+          <div class="dato"><span>Modo avanzado</span><b>desactivado</b></div></div>
+        <button class="btn oscuro" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- 9 ECU -->
+      <section class="seccion" id="ecu">
+        <h2>Estadísticas e identificadores ECU</h2>
+        <div class="tarjeta"><div class="tit">9 unidades detectadas <span class="chip ok">CAN</span></div>
+          <div class="dato"><span>ECU motor</span><b>ID 01 · Nissan</b></div>
+          <div class="dato"><span>TCM (CVT)</span><b>ID 07 · JF011E</b></div>
+          <div class="dato"><span>ABS / VDC</span><b>ID 04</b></div>
+          <div class="dato"><span>Airbag / SRS</span><b style="color:var(--gray)">no se lee · fuera de alcance</b></div>
+          <div class="dato"><span>VIN</span><b>mostrado parcialmente</b></div></div>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- 10 GRABACIÓN -->
+      <section class="seccion" id="grabacion">
+        <h2>Grabación de datos</h2>
+        <div class="tarjeta"><div class="tit">Sesión actual <span class="chip ok">GRABANDO</span></div>
+          <div class="dato"><span>Parámetros</span><b>12 seleccionados</b></div>
+          <div class="dato"><span>Duración</span><b>04:18</b></div>
+          <div class="dato"><span>Archivos</span><b>3 · CSV y BRC</b></div></div>
+        <button class="btn verde">⬇ Exportar CSV</button>
+        <button class="btn oscuro">⬆ Exportar / importar BRC</button>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- 11 ACELERACIÓN -->
+      <section class="seccion" id="aceleracion">
+        <h2>Medición de aceleración</h2>
+        <div class="cluster"><div style="position:relative"><div class="dial"></div><div class="valor">8,9<small>SEG 0-100</small></div></div>
+          <div class="mini"><div class="dato"><span>0-60 km/h</span><b>4,1 s</b></div>
+          <div class="dato"><span>Velocidad pico</span><b>112 km/h</b></div>
+          <div class="dato"><span>RPM pico</span><b>5.420</b></div></div></div>
+        <p style="color:var(--gray);font-size:11px">La app calcula con datos de velocidad de la ECU; no mide por GPS.</p>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- 12 EMISIONES -->
+      <section class="seccion" id="emisiones">
+        <h2>Prueba de emisiones</h2>
+        <div class="tarjeta"><div class="tit">Readiness <span class="chip warn">9 DE 11</span></div>
+          <div class="dato"><span>Monitores continuos</span><b>completos</b></div>
+          <div class="dato"><span>Catalizador</span><b>completo</b></div>
+          <div class="dato"><span>Evaporativo</span><b>pendiente</b></div>
+          <div class="dato"><span>O2 / EGR</span><b>completos</b></div></div>
+        <p style="color:var(--gray);font-size:11px">No es una ITV oficial: es una comprobación previa para saber si falta ciclo de conducción.</p>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- EXTRAS -->
+      <section class="seccion" id="kilometraje">
+        <h2>Kilometraje</h2>
+        <div class="tarjeta"><div class="tit">Comparación entre ECU <span class="chip warn">REVISAR</span></div>
+          <div class="dato"><span>Cuadro</span><b>148.320 km</b></div>
+          <div class="dato"><span>ECU motor</span><b>148.320 km</b></div>
+          <div class="dato"><span>TCM / otra ECU</span><b>161.900 km</b></div>
+          <div class="dato"><span>Resultado</span><b style="color:var(--yellow)">INCONSISTENTE</b></div></div>
+        <p style="color:var(--gray);font-size:11px">Solo lectura. Nunca se modifica el odómetro.</p>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <section class="seccion" id="inyectores">
+        <h2>Prueba de inyectores</h2>
+        <div class="tarjeta"><div class="tit">Prueba general <span class="chip ok">SIN DESCONECTAR</span></div>
+          <div class="dato"><span>Trims</span><b>+8,2 % / +14,7 %</b></div>
+          <div class="dato"><span>O2 B1S1</span><b>0,21 → 0,82 V</b></div>
+          <div class="dato"><span>Misfire C1</span><b>42 eventos</b></div></div>
+        <div class="tarjeta"><div class="tit">Uno por uno <span class="chip warn">ASISTIDA · MANUAL</span></div>
+          <div class="dato"><span>Cilindro 1</span><b style="color:var(--red)">REVISAR</b></div>
+          <div class="dato"><span>Cilindro 2</span><b style="color:var(--green)">CORRECTO</b></div>
+          <div class="dato"><span>Cilindro 3</span><b style="color:var(--green)">CORRECTO</b></div>
+          <div class="dato"><span>Cilindro 4</span><b style="color:var(--gray)">SIN PROBAR</b></div></div>
+        <p style="color:var(--gray);font-size:11px">El ELM327 no corta inyectores por OBD2. La app guía la prueba manual y guarda el resultado.</p>
+        <button class="btn amarillo">✅ Guardar cilindro</button>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <section class="seccion" id="service">
+        <h2>Service CVT y codificación</h2>
+        <div class="tarjeta"><div class="tit">JATCO JF011E <span class="chip warn">REVISAR</span></div>
+          <div class="dato"><span>Deterioro CVT</span><b>valor leído</b></div>
+          <div class="dato"><span>Intervalo</span><b>según perfil Nissan</b></div>
+          <div class="dato"><span>Valor anterior</span><b>guardado en bitácora</b></div></div>
+        <button class="btn amarillo">🔧 Reset degradación CVT</button>
+        <button class="btn oscuro">🧩 Codificación compatible</button>
+        <p style="color:var(--gray);font-size:11px">Reset solo con confirmación. No cambia el aceite ni el desgaste real.</p>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <section class="seccion" id="tecnico">
+        <h2>Modo técnico · P0301</h2>
+        <div class="tarjeta"><div class="tit">1. Causa probable <span class="chip bad">URGENTE</span></div>
+          <p style="color:var(--gray);font-size:12px;margin:7px 0 0">Fallo de encendido en cilindro 1. Priorizar inyector, bujía o bobina.</p></div>
+        <div class="tarjeta"><div class="tit">2. Pasos</div>
+          <ol><li>Comparar trims y O2 en caliente.</li><li>Probar inyector 1 y comparar con los otros 3.</li>
+          <li>Inspeccionar bujía y bobina.</li><li>Verificar compresión si persiste.</li></ol></div>
+        <div class="tarjeta"><div class="tit">3. Esquema genérico</div>
+          <div class="barra"><i style="width:100%;background:linear-gradient(90deg,var(--green),var(--yellow),var(--red))"></i></div>
+          <p style="color:var(--gray);font-size:11px;margin:6px 0 0">ECU → bobina → bujía · ECU → inyector → riel. No es un plano de fábrica.</p></div>
+        <div class="tarjeta"><div class="tit">4. Después de reparar <span class="chip ok">PROCEDER</span></div>
+          <p style="color:var(--gray);font-size:12px;margin:7px 0 0">Borrar códigos al final · ciclo de conducción · readiness · reescanear.</p></div>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <section class="seccion" id="informe">
+        <h2>Informe y bitácora</h2>
+        <div class="tarjeta"><div class="tit">Listo para el mecánico <span class="chip ok">PDF</span></div>
+          <div class="dato"><span>Códigos</span><b>P0301 · P0171 · P0455</b></div>
+          <div class="dato"><span>Foto del fallo</span><b>incluida · P0301</b></div>
+          <div class="dato"><span>Evaporativo</span><b style="color:var(--yellow)">pendiente · 9 de 11</b></div>
+          <div class="dato"><span>Inyectores</span><b>tabla 1-4</b></div>
+          <div class="dato"><span>Batería / km</span><b>14,1 V · inconsistente</b></div></div>
+        <div class="tarjeta" id="bitacora" style="display:none">
+          <div class="tit">Bitácora de esta sesión <span class="chip off">REGISTRO</span></div>
+          <div class="dato"><span>09:14 · 148.320 km</span><b>Escaneo DTC → P0301 · P0171 · P0455</b></div>
+          <div class="dato"><span>09:16 · 148.320 km</span><b>Freeze frame guardado · P0301</b></div>
+          <div class="dato"><span>09:18 · 148.320 km</span><b>Mode $06 → C1 42 eventos</b></div>
+          <div class="dato"><span>09:25 · 148.320 km</span><b>ATF CVT 78 °C · solo lectura</b></div>
+          <div class="dato"><span>09:31 · 148.320 km</span><b style="color:var(--yellow)">Borrar DTC: no ejecutado · requiere confirmación</b></div>
+        </div>
+        <button class="btn verde">📄 Compartir PDF</button>
+        <button class="btn oscuro" id="btn-bitacora" onclick="toggleBitacora()">📒 Ver bitácora</button>
+        <button class="btn gris" onclick="ir('menu')">☰ Menú</button>
+      </section>
+
+      <!-- MENÚ COMPLETO -->
+      <section class="seccion" id="menu">
+        <h2>Todas las pantallas</h2>
+        <div class="menu-grid">
+          <button onclick="ir('tablero')"><span>①</span><b>Tablero digital</b></button>
+          <button onclick="ir('tiempo')"><span>②</span><b>Tiempo real</b></button>
+          <button onclick="ir('sensores')"><span>③</span><b>Todos los sensores</b></button>
+          <button onclick="ir('dtc')"><span>④</span><b>Fallas DTC</b></button>
+          <button onclick="ir('freeze')"><span>⑤</span><b>Datos congelados</b></button>
+          <button onclick="ir('modo06')"><span>⑥</span><b>Monitores $06</b></button>
+          <button onclick="ir('coches')"><span>⑦</span><b>Mis carros</b></button>
+          <button onclick="ir('config')"><span>⑧</span><b>Configuración</b></button>
+          <button onclick="ir('ecu')"><span>⑨</span><b>ECU / VIN</b></button>
+          <button onclick="ir('grabacion')"><span>⑩</span><b>Grabación</b></button>
+          <button onclick="ir('aceleracion')"><span>⑪</span><b>Aceleración</b></button>
+          <button onclick="ir('emisiones')"><span>⑫</span><b>Emisiones</b></button>
+          <button onclick="ir('kilometraje')"><span>⑬</span><b>Kilometraje</b></button>
+          <button onclick="ir('inyectores')"><span>⑭</span><b>Inyectores</b></button>
+          <button onclick="ir('service')"><span>⑮</span><b>Service CVT</b></button>
+          <button onclick="ir('tecnico')"><span>⑯</span><b>Modo técnico</b></button>
+          <button onclick="ir('informe')"><span>⑰</span><b>Informe PDF</b></button>
+        </div>
+        <button class="btn gris" style="margin-top:12px" onclick="ir('tablero')">← Volver al tablero</button>
+      </section>
+
+    </div>
+    <div class="nav">
+      <button class="activo" id="nav-tablero" onclick="ir('tablero')"><i>◉</i>Tablero</button>
+      <button id="nav-dtc" onclick="ir('dtc')"><i>⚠</i>Códigos</button>
+      <button id="nav-menu" onclick="ir('menu')"><i>☰</i>Menú</button>
+      <button id="nav-inyectores" onclick="ir('inyectores')"><i>⛽</i>Inyectores</button>
+      <button id="nav-informe" onclick="ir('informe')"><i>▤</i>Informe</button>
+    </div>
+  </div>
+
+  <aside class="lado">
+    <div class="bloque">
+      <h3>Logo definitivo</h3>
+      <p>Logo PNG aportado por el usuario, con fondo transparente. Se usa en la cabecera, en el icono de cada pantalla y como <code>ic_launcher.png</code> de la app.</p>
+      <p>Archivos: <code>assets/premium/logo-usuario-icono.png</code> y <code>logo-usuario-original.png</code>.</p>
+    </div>
+    <div class="bloque">
+      <h3>Las 17 pantallas</h3>
+      <ul>
+        <li>1 Tablero digital · 2 Tiempo real · 3 Sensores</li>
+        <li>4 DTC · 5 Freeze frame · 6 Mode $06</li>
+        <li>7 Mis carros · 8 Configuración · 9 ECU/VIN</li>
+        <li>10 Grabación · 11 Aceleración · 12 Emisiones</li>
+        <li>13 Km · 14 Inyectores · 15 Service CVT</li>
+        <li>16 Modo técnico · 17 Informe PDF</li>
+      </ul>
+    </div>
+    <div class="bloque">
+      <h3>Multimarca y tablero</h3>
+      <p>«Mis carros» permite cargar otros vehículos; la app elige el perfil y marca como <b>sin dato</b> lo que la ECU no entrega. El tablero es digital, con velocidad, rpm, marcha, agua, voltaje, combustible y temperatura. El perfil <b>EV</b> añade SoC, potencia, energía y regeneración, siempre en solo lectura.</p>
+    </div>
+    <div class="bloque">
+      <h3>Límites</h3>
+      <p>El ELM327 no corta inyectores por OBD2: la prueba es asistida y manual. El kilometraje solo se compara. Borrar códigos pide confirmación. No se tocan airbags ni alta tensión.</p>
+    </div>
+  </aside>
+</div>
+
+<p class="nota">Mockup de diseño para Silvia OBD2 · los valores son ilustrativos · no es una captura de la app instalada.</p>
+
+<script>
+function ir(id){
+  document.querySelectorAll('.seccion').forEach(function(s){s.classList.remove('activa')});
+  var sec=document.getElementById(id); if(sec) sec.classList.add('activa');
+  document.querySelectorAll('.nav button').forEach(function(b){b.classList.remove('activo')});
+  var navs={tablero:'nav-tablero',dtc:'nav-dtc',menu:'nav-menu',inyectores:'nav-inyectores',informe:'nav-informe'};
+  if(navs[id]) document.getElementById(navs[id]).classList.add('activo');
+  document.querySelector('.app').scrollTop=0;
+}
+function nivel(id, estado, texto){
+  var el=document.getElementById(id); if(!el) return;
+  el.className='dato nivel-'+estado;
+  el.querySelector('b').textContent=texto;
+}
+function simular(modo){
+  var esc=[
+    {v:['2.140 · 38 %','4,8 g/s · 21 %','+8,2 % / +14,7 %','14,1 V','91 °C / 78 °C','0 eventos'],
+     e:[['ok','OK'],['ok','OK'],['ok','OK'],['ok','OK'],['ok','OK'],['ok','OK']],
+     a:['ok','✔ Todos los parámetros dentro de rango']},
+    {v:['3.420 · 62 %','3,1 g/s · 38 %','+12,6 % / +16,8 %','12,2 V','102 °C / 96 °C','6 eventos'],
+     e:[['ok','OK'],['warn','REVISAR'],['warn','REVISAR'],['warn','REVISAR · carga baja'],['warn','REVISAR · ATF alta'],['warn','REVISAR']],
+     a:['warn','⚠ POSIBLE FALLA: trims altos, voltaje bajo y ATF caliente. Revisar carga y CVT.']},
+    {v:['6.950 · 96 %','1,2 g/s · 98 %','+23,4 % / -21,8 %','11,4 V','112 °C / 124 °C','42 eventos'],
+     e:[['bad','FALLO · RPM altos'],['bad','FALLO · MAF incoherente'],['bad','FALLO · mezcla'],['bad','FALLO · batería'],['bad','FALLO · ATF 124 °C'],['bad','FALLO · C1 42']],
+     a:['bad','⛔ FALLO CRÍTICO: misfire C1, MAF incoherente, ATF 124 °C y voltaje 11,4 V. Detener y revisar.']}
+  ];
+  var s=esc[modo], ids=['v-rpm','v-maf','v-trims','v-voltaje','v-temp','v-misfire'];
+  var eids=['e-rpm','e-maf','e-trims','e-voltaje','e-temp','e-misfire'];
+  for(var i=0;i<ids.length;i++) document.getElementById(ids[i]).textContent=s.v[i];
+  for(var j=0;j<eids.length;j++) nivel(eids[j],s.e[j][0],s.e[j][1]);
+  var av=document.getElementById('aviso');
+  av.className='aviso '+s.a[0]; av.textContent=s.a[1];
+}var autoOn=true, pasoAuto=0;
+var cicloAuto=[0,1,2,1,0,1];
+function toggleAuto(){
+  autoOn=!autoOn;
+  var b=document.getElementById('btn-auto');
+  if(b) b.textContent=autoOn?'⏸ Autoactualización: ON':'▶ Autoactualización: OFF';
+}
+function autoPaso(){
+  if(!autoOn) return;
+  if(!document.getElementById('tiempo') || !document.getElementById('tiempo').classList.contains('activa')) return;
+  simular(cicloAuto[pasoAuto % cicloAuto.length]);
+  pasoAuto++;
+}
+function toggleBitacora(){
+  var b=document.getElementById('bitacora');
+  var visible=b.style.display!=='none';
+  b.style.display=visible?'none':'block';
+  var btn=document.getElementById('btn-bitacora');
+  btn.textContent=visible?'📒 Ver bitácora':'📒 Ocultar bitácora';
+}
+setInterval(autoPaso,1800);</script>
+</body>
+</html>

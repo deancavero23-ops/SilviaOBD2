@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Silvia OBD2</string>
+    <string name="subtitle">Universal OBD2 diagnostics · not affiliated with Nissan</string>
+    <string name="status_demo">No adapter connected · demo mode (illustrative data)</string>
+    <string name="live_title">Live data · simulation</string>
+    <string name="auto_on">⏸ Auto-update: ON</string>
+    <string name="auto_off">▶ Auto-update: OFF</string>
+    <string name="scan_demo">▶ Scan DTC (simulation)</string>
+    <string name="scan_done">3 simulated codes: P0301 · P0171 · P0455</string>
+    <string name="limits_demo">Read-only · no airbags/SRS · no high voltage · odometer untouched. Clearing DTCs requires confirmation and a log entry.</string>
+    <string name="diag_full">▶ Full scan (simulation)</string>
+    <string name="diag_running">Connecting… Mode 03 → 02 → 06 → 09</string>
+    <string name="diag_done">Scan complete</string>
+    <string name="diag_error">Scan error:</string>
+    <string name="diag_result_title">Diagnostic report</string>
+    <string name="bt_title">Bluetooth adapter</string>
+    <string name="bt_hint">ELM327 Bluetooth (BLT) · paired devices. SPP connection.</string>
+    <string name="bt_status_idle">No adapter selected</string>
+    <string name="bt_refresh">↻ Refresh list</string>
+    <string name="bt_test">▶ Test adapter (ATZ)</string>
+    <string name="bt_scan">▶ Scan via Bluetooth</string>
+    <string name="bt_permission">Bluetooth permission not granted</string>
+    <string name="bt_none">No paired devices</string>
+    <string name="bt_ready">Devices found:</string>
+    <string name="bt_testing">Testing adapter…</string>
+    <string name="bt_ok">Adapter responds:</string>
+    <string name="bt_fail">Adapter failed:</string>
+    <string name="freq">⏱ Frequency: %1$d Hz</string>
+    <string name="live_wait">Reading PID…</string>
+    <string name="live_error">Live PID read error:</string>
+    <string name="voice_hint">Lia voice alerts and vibration · voice never reads emoji or icons</string>
+    <string name="clear_dtc">Clear DTC (simulated · confirms and logs)</string>
+    <string name="clear_confirm_title">Confirm clear</string>
+    <string name="clear_confirm_msg">Clear P0301 · P0171 · P0455? This will be recorded in the log. Clearing does not fix the cause.</string>
+    <string name="clear_yes">Clear</string>
+    <string name="clear_no">Cancel</string>
+    <string name="clear_running">Clearing codes…</string>
+    <string name="clear_done">Simulated clear recorded in log</string>
+    <string name="log_toggle">📒 Show log</string>
+    <string name="log_hide">📒 Hide log</string>
+    <string name="log_clear_action">Clear DTC</string>
+</resources>

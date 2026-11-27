@@ -1,0 +1,74 @@
+# SILVIA OBD2
+
+**Diagnóstico OBD2 universal · no afiliado a Nissan**
+
+Sustituye al borrador `Lince Auto`. La marca pasa a ser **Silvia OBD2**, con escudo y letra **S**.
+
+## Sobre el nombre
+
+- **A favor:** corto, fácil de recordar y el escudo con la `S` queda muy bien.
+- **En contra:** Silvia es otro modelo de Nissan y tu coche es un **Sentra**. Además, puede parecer producto oficial.
+- **Solución:** se mantiene `Silvia OBD2` con el subtítulo **«Diagnóstico OBD2 universal · no afiliado a Nissan»** y funciona con cualquier coche OBD2, no solo Nissan.
+- Si prefieres ser literal con tu coche, el alternativo es `Sentra OBD2`; si quieres conservar la `S` sin marca, `S-CAN OBD2`.
+
+## Logo y colores
+
+- **Logo definitivo (PNG aportado por el usuario)**: `assets/premium/logo-usuario-original.png` (2048×2048, fondo negro) y `assets/premium/logo-usuario-icono.png` (512×512, fondo transparente). El OCR del archivo lee «Silvia OBD2».
+- **Usado en la maqueta** `mockup/index-v11.html` y **en la app** como `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` y `app/src/main/res/drawable/logo_usuario.png`.
+- Comparación antes/después: `assets/premium/ver-cambios.html`. Los escudos generados (`logo-icon-premium.*`, `logo-premium.*`, `assets/pro/`, `assets/logo*`) quedan como borradores descartados.
+- Paleta: negro `#0B0B0C`, panel `#141518`, verde `#39FF14`, amarillo `#FFD400`, rojo `#FF2D2D`, gris `#9AA0A6`, blanco `#FFFFFF`.
+- La misma paleta está en `app/src/main/res/values/colors.xml`.
+
+## Tu coche
+
+- **Nissan Sentra 2011 2.0 CVT full.**
+- Motor confirmado por el usuario como **2.0 de 16 válvulas**. Perfil **`MR20DE` provisional**: el código exacto se coteja con VIN/ECU al conectar el adaptador. El antiguo `B16` no corresponde.
+- Caja probable: JATCO `JF011E` / `RE0F10A`.
+- Adaptador del usuario: **ELM327 Bluetooth (etiqueta `BLT`)**, perfil Bluetooth SPP. Si es un clon `v2.1` y falla en CAN, usar iCar Pro 2S, OBDLink MX+/CX o Veepeak.
+- Perfil Nissan específico + perfil genérico `OBD-II` como respaldo.
+
+## Sensores
+
+«Todos los sensores» muestra aceleración, altitud GPS, combustible hoy / semana / total, consumo instantáneo, energía en km/kWh, **Power from MAF**, avance de encendido, temperatura del colector, posición absoluta de la mariposa, posición del pedal y ABS en solo lectura, entre otros. Se añaden **temperatura del aceite CVT (ATF)**, **SoC y corriente de la batería de 12 V**, **presión de riel** y **EGR**. Cada dato se etiqueta como **OBD**, **CALC** o **GPS**; si la ECU no lo entrega aparece «sin dato en esta ECU». Detalle y PIDs en [`docs/FUNCIONALIDAD.md`](docs/FUNCIONALIDAD.md).
+
+## Coches eléctricos
+
+Perfil **`EV · OBD-II + CAN`** en «Mis carros». Lee SoC, tensión y corriente de tracción, potencia, regeneración, energía usada, autonomía estimada y temperaturas de batería/inversor. **Solo lectura por OBD/CAN**: la app no interviene en alta tensión. Detalle en [`docs/AUTO-ELECTRICO.md`](docs/AUTO-ELECTRICO.md).
+
+## Inyectores
+
+- **General:** trims, O2, MAF, temperatura y contadores de fallo por cilindro (Modo 06).
+- **Uno por uno:** asistente **manual** con tabla para los 4 cilindros. Un ELM327 **no puede ordenar el corte de inyectores** por OBD2; la app no finge hacerlo.
+- Después de la prueba: recomendaciones de verificación y borrado de códigos solo al final.
+
+## Perfiles de coche
+
+Perfiles disponibles en «Mis carros»: **Toyota, Lexus, Nissan, Infiniti, Mazda, Mitsubishi, Subaru, Honda, Acura, Suzuki, Isuzu, Hyundai, Kia, Chevrolet, Ford, GM, Chrysler, Jeep, Dodge, Buick, Cadillac, Fiat, Peugeot, Citroën, Opel, Renault, Dacia, VW, Skoda, Seat, Audi, Mercedes-Benz, BMW, Volvo** y eléctricos **Tesla, BYD, MG, Nissan Leaf, Renault Zoe** más el perfil `EV` genérico. Cualquier marca no listada usa **OBD-II genérico**. Codificación y servicios solo en modelos compatibles.
+
+## Funciones
+
+La lista completa de pantallas, botones, equivalencia con Car Scanner y el módulo de inyectores está en [`docs/FUNCIONALIDAD.md`](docs/FUNCIONALIDAD.md).
+
+Incluye leer/borrar códigos con confirmación, freeze frame, Modo 06, readiness, datos en vivo con **actualización automática (1‑5 Hz)** y **avisos por umbral** (verde/amarillo/rojo, vibración y voz Lia), panel personalizable, PIDs, HUD, cronómetro, viaje, codificación y service (con perfiles), grabación CSV/BRC, batería, comparación de km, modo técnico con causas/pasos/esquemas, informe PDF y bitácora. Sin anuncios ni telemetría.
+
+## Proyecto Android (scaffold)
+
+- **Paquete provisional:** `com.silviaobd2` (cambiable antes de publicar).
+- Archivos reales: `settings.gradle.kts`, `build.gradle.kts`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml` y `app/src/main/java/com/silviaobd2/MainActivity.kt` (Kotlin).
+- Permisos declarados: Bluetooth clásico y BLE, Wi‑Fi, GPS opcional y vibración.
+- Idiomas base **es / it / en** en `app/src/main/res/values*/strings.xml`. Los colores ya no conservan el nombre `lince_*`: ahora son `silvia_*`.
+- Icono del usuario en todos los `mipmap-*` y adaptive icon para API 26+.
+- Compilación en GitHub Actions: `.github/workflows/build.yml` genera un **APK debug** como artifact. Para el APK firmado de Releases falta crear el keystore de Silvia.
+- **Núcleo OBD implementado en Kotlin**: inicialización ELM327, **Mode 01** (PID en vivo), **Mode 03** (DTC con catálogo local), **Mode 02** (freeze frame), **Mode 06** (contadores por cilindro), **Mode 09** (VIN) y **Mode 04** (borrado), con `ObdTransport` intercambiable.
+- `SimulatedTransport` alimenta la demo y hay **18 pruebas unitarias** (`Elm327ProtocolTest`, `Mode01ReaderTest` y `SafetyFeaturesTest`). `BluetoothElm327Transport` es el transporte Bluetooth SPP real: la app lista dispositivos vinculados, pide `BLUETOOTH_CONNECT` en Android 12+, permite probar con `ATZ` y escanear con Mode `03/02/06/09`.
+- `Mode01Reader` consulta 12 PID en una sola orden, decodifica rpm, carga, agua, trims, TPS, nivel, voltaje, MAF, O2 y caudal, y etiqueta cada valor como **OBD / CALC / GPS**. Si la ECU no responde, muestra `sin dato en esta ECU`.
+- El informe muestra el **VIN** (Mode 09 PID 02) y el perfil **`MR20DE provisional · 2.0 16V`**; el código exacto se coteja con la ECU al conectar tu ELM327 Bluetooth.
+- Autoactualización de **1 a 5 Hz** (botón de frecuencia) con umbrales verde/amarillo/rojo/gris por métrica y aviso de prioridad crítica sobre prevención.
+- **Voz Lia + vibración** (`VoiceAlerts.kt`): prefiere la voz `Lia` / femenina italiana del TTS del dispositivo, avisa solo cuando cambia el nivel y **nunca lee emoji ni iconos** (`VoiceText.limpiar`). Vibración distinta para crítico, preventivo y silencio en verde.
+- **Bitácora persistente** (`Bitacora.kt`): el borrado de DTC exige un diálogo de confirmación, se ejecuta en segundo plano y queda registrado (fecha, códigos y resultado) en `SharedPreferences`; se consulta con el botón «📒 Ver bitácora».
+- La UI incluye «Diagnóstico completo (simulado)»: conecta → 03 → 02 → 06 → 09 y muestra el informe. Nada se presenta como dato real.
+- Estado real: falta validar en coche, crear el keystore para el release firmado y probar la voz en un dispositivo con TTS italiano instalado.
+
+## Límites
+
+No se modifica el odómetro; no se tocan airbags/SRS ni alta tensión; los esquemas son genéricos; borrar un código no repara la causa; si la ECU no da un dato, se indica en vez de inventarlo.

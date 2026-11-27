@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="Logotipo premium de Silvia OBD2 con S blocky y sigla OBD2 abajo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B2023"/>
+      <stop offset="0.6" stop-color="#0B0B0C"/>
+      <stop offset="1" stop-color="#050606"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="18%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#39FF14" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#39FF14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22282C"/>
+      <stop offset="0.5" stop-color="#111417"/>
+      <stop offset="1" stop-color="#080A0B"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7CFF61"/>
+      <stop offset="0.45" stop-color="#39FF14"/>
+      <stop offset="1" stop-color="#129906"/>
+    </linearGradient>
+    <linearGradient id="scan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFD400"/>
+      <stop offset="1" stop-color="#FF2D2D"/>
+    </linearGradient>
+    <pattern id="carbon" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M0 0 L0 20" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.04"/>
+      <path d="M10 0 L10 20" fill="none" stroke="#39FF14" stroke-width="1" stroke-opacity="0.03"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.75"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="400" rx="42" fill="url(#bg)"/>
+  <rect width="1200" height="400" rx="42" fill="url(#carbon)"/>
+  <rect width="1200" height="400" rx="42" fill="url(#halo)"/>
+  <rect x="9" y="9" width="1182" height="382" rx="35" fill="none" stroke="#39FF14" stroke-opacity="0.22" stroke-width="2"/>
+  <rect x="17" y="17" width="1166" height="366" rx="29" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1"/>
+
+  <!-- Icono -->
+  <g transform="translate(24,22) scale(0.68)">
+    <g filter="url(#shadow)">
+      <path d="M256 42 L422 102 L422 248 C422 360 350 440 256 480 C162 440 90 360 90 248 L90 102 Z" fill="url(#shield)" stroke="#0B3B06" stroke-width="16" stroke-linejoin="round"/>
+      <path d="M256 42 L422 102 L422 248 C422 360 350 440 256 480 C162 440 90 360 90 248 L90 102 Z" fill="none" stroke="url(#green)" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M256 68 L398 122 L398 248 C398 340 340 412 256 450 C172 412 114 340 114 248 L114 122 Z" fill="none" stroke="#9AA0A6" stroke-opacity="0.38" stroke-width="2"/>
+      <path d="M108 116 L256 60 L404 116" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <path d="M348 148 L210 148 L152 200 L152 232 L262 232 L348 278 L348 308 L288 358 L165 358" fill="none" stroke="#0B3B06" stroke-width="76" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="5" opacity="0.9"/>
+    <path d="M348 148 L210 148 L152 200 L152 232 L262 232 L348 278 L348 308 L288 358 L165 358" fill="none" stroke="url(#green)" stroke-width="58" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="5" filter="url(#glow)"/>
+    <path d="M210 148 L152 200" fill="none" stroke="#050606" stroke-width="6" stroke-opacity="0.35"/>
+    <path d="M262 232 L348 278" fill="none" stroke="#050606" stroke-width="6" stroke-opacity="0.35"/>
+    <path d="M288 358 L165 358" fill="none" stroke="#FFD400" stroke-width="9" stroke-linecap="square" filter="url(#glow)"/>
+    <path d="M140 406 L372 406" fill="none" stroke="url(#scan)" stroke-width="3" opacity="0.9"/>
+    <circle cx="140" cy="406" r="4" fill="#FFD400"/>
+    <circle cx="372" cy="406" r="4" fill="#FF2D2D"/>
+    <text x="186" y="444" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="800" fill="#FFD400" letter-spacing="4">OBD</text>
+    <rect x="284" y="414" width="42" height="42" rx="9" fill="#FFD400"/>
+    <text x="305" y="445" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" fill="#0B0B0C">2</text>
+    <circle cx="230" cy="472" r="6" fill="#39FF14" filter="url(#glow)"/>
+    <circle cx="256" cy="476" r="6" fill="#FFD400"/>
+    <circle cx="282" cy="472" r="6" fill="#FF2D2D"/>
+  </g>
+
+  <!-- Acento vertical -->
+  <path d="M386 108 L386 342" stroke="#39FF14" stroke-width="4" stroke-linecap="round" opacity="0.85" filter="url(#glow)"/>
+  <circle cx="386" cy="108" r="5" fill="#39FF14" filter="url(#glow)"/>
+  <circle cx="386" cy="342" r="5" fill="#FFD400"/>
+
+  <!-- Texto -->
+  <text x="410" y="180" font-family="Segoe UI, Arial, sans-serif" font-size="116" font-weight="800" fill="url(#green)" letter-spacing="2" filter="url(#shadow)">SILVIA</text>
+  <text x="416" y="256" font-family="Segoe UI, Arial, sans-serif" font-size="68" font-weight="600" fill="#FFFFFF" letter-spacing="18">OBD2</text>
+  <path d="M416 282 L1012 282" stroke="#FFD400" stroke-width="3"/>
+  <path d="M1024 282 L1120 282" stroke="#FF2D2D" stroke-width="3"/>
+  <text x="418" y="326" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="500" fill="#9AA0A6">Diagnóstico OBD2 universal · no afiliado a Nissan</text>
+  <text x="418" y="360" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="500" fill="#6F767C">Tablero digital · DTC · inyectores · CVT · informes</text>
+</svg>

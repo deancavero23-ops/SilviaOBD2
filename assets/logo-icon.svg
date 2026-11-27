@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Escudo de Silvia OBD2 con la letra S verde y tres indicadores">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17181B"/>
+      <stop offset="1" stop-color="#0B0B0C"/>
+    </linearGradient>
+    <filter id="brillo" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="96" fill="url(#fondo)"/>
+
+  <!-- Escudo -->
+  <path d="M256 38 L438 104 L438 252 C438 372 352 452 256 484 C160 452 74 372 74 252 L74 104 Z"
+        fill="#0B0B0C" stroke="#39FF14" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M256 66 L410 122 L410 250 C410 350 340 420 256 450 C172 420 102 350 102 250 L102 122 Z"
+        fill="none" stroke="#141518" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- Línea de escaneo -->
+  <path d="M122 268 L176 268 L198 232 L222 300 L248 250 L276 276 L314 268 L344 226 L372 272 L392 268"
+        fill="none" stroke="#FFD400" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+
+  <!-- Inicial -->
+  <text x="256" y="318" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
+        font-size="230" font-weight="800" fill="#39FF14" filter="url(#brillo)">S</text>
+
+  <!-- Tres estados -->
+  <circle cx="196" cy="416" r="16" fill="#39FF14" filter="url(#brillo)"/>
+  <circle cx="256" cy="428" r="16" fill="#FFD400"/>
+  <circle cx="316" cy="416" r="16" fill="#FF2D2D"/>
+
+  <text x="256" y="112" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
+        font-size="34" font-weight="700" fill="#FFFFFF" letter-spacing="6">OBD2</text>
+</svg>

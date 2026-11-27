@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Silvia OBD2</string>
+    <string name="subtitle">Diagnosi OBD2 universale · non affiliato a Nissan</string>
+    <string name="status_demo">Nessun adattatore connesso · modalità demo (dati illustrativi)</string>
+    <string name="live_title">Dati in tempo reale · simulazione</string>
+    <string name="auto_on">⏸ Aggiornamento automatico: ON</string>
+    <string name="auto_off">▶ Aggiornamento automatico: OFF</string>
+    <string name="scan_demo">▶ Leggi DTC (simulazione)</string>
+    <string name="scan_done">3 codici simulati: P0301 · P0171 · P0455</string>
+    <string name="limits_demo">Solo lettura · nessun airbag/SRS · nessuna alta tensione · odometro intatto. Cancellare i DTC richiede conferma e registro.</string>
+    <string name="diag_full">▶ Diagnosi completa (simulazione)</string>
+    <string name="diag_running">Connessione… Mode 03 → 02 → 06 → 09</string>
+    <string name="diag_done">Diagnosi completata</string>
+    <string name="diag_error">Errore nella diagnosi:</string>
+    <string name="diag_result_title">Rapporto di diagnosi</string>
+    <string name="bt_title">Adattatore Bluetooth</string>
+    <string name="bt_hint">ELM327 Bluetooth (BLT) · dispositivi associati. Connessione SPP.</string>
+    <string name="bt_status_idle">Nessun adattatore selezionato</string>
+    <string name="bt_refresh">↻ Aggiorna elenco</string>
+    <string name="bt_test">▶ Prova adattatore (ATZ)</string>
+    <string name="bt_scan">▶ Scansione Bluetooth</string>
+    <string name="bt_permission">Autorizzazione Bluetooth non concessa</string>
+    <string name="bt_none">Nessun dispositivo associato</string>
+    <string name="bt_ready">Dispositivi trovati:</string>
+    <string name="bt_testing">Prova dell\'adattatore…</string>
+    <string name="bt_ok">L\'adattatore risponde:</string>
+    <string name="bt_fail">Errore dell\'adattatore:</string>
+    <string name="freq">⏱ Frequenza: %1$d Hz</string>
+    <string name="live_wait">Lettura PID…</string>
+    <string name="live_error">Errore nella lettura PID in tempo reale:</string>
+    <string name="voice_hint">Avvisi con voce Lia e vibrazione · la voce non legge emoji né icone</string>
+    <string name="clear_dtc">Cancella DTC (simulazione · conferma e registra)</string>
+    <string name="clear_confirm_title">Conferma cancellazione</string>
+    <string name="clear_confirm_msg">Cancellare P0301 · P0171 · P0455? L\'operazione verrà registrata nel registro. Cancellare non ripara la causa.</string>
+    <string name="clear_yes">Cancella</string>
+    <string name="clear_no">Annulla</string>
+    <string name="clear_running">Cancellazione codici…</string>
+    <string name="clear_done">Cancellazione simulata registrata nel registro</string>
+    <string name="log_toggle">📒 Mostra registro</string>
+    <string name="log_hide">📒 Nascondi registro</string>
+    <string name="log_clear_action">Cancella DTC</string>
+</resources>

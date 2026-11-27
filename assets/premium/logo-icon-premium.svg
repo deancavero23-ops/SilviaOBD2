@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Icono premium de Silvia OBD2: escudo con S blocky y sigla OBD2 abajo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B2023"/>
+      <stop offset="0.55" stop-color="#0B0B0C"/>
+      <stop offset="1" stop-color="#050606"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="28%" r="72%">
+      <stop offset="0" stop-color="#39FF14" stop-opacity="0.13"/>
+      <stop offset="1" stop-color="#39FF14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22282C"/>
+      <stop offset="0.5" stop-color="#111417"/>
+      <stop offset="1" stop-color="#080A0B"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7CFF61"/>
+      <stop offset="0.45" stop-color="#39FF14"/>
+      <stop offset="1" stop-color="#129906"/>
+    </linearGradient>
+    <linearGradient id="scan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFD400"/>
+      <stop offset="1" stop-color="#FF2D2D"/>
+    </linearGradient>
+    <pattern id="carbon" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M0 0 L0 20" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.045"/>
+      <path d="M10 0 L10 20" fill="none" stroke="#39FF14" stroke-width="1" stroke-opacity="0.035"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.75"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#carbon)"/>
+  <rect width="512" height="512" rx="112" fill="url(#halo)"/>
+  <rect x="10" y="10" width="492" height="492" rx="102" fill="none" stroke="#39FF14" stroke-opacity="0.24" stroke-width="2"/>
+  <rect x="19" y="19" width="474" height="474" rx="95" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1"/>
+
+  <g filter="url(#shadow)">
+    <path d="M256 42 L422 102 L422 248 C422 360 350 440 256 480 C162 440 90 360 90 248 L90 102 Z"
+          fill="url(#shield)" stroke="#0B3B06" stroke-width="16" stroke-linejoin="round"/>
+    <path d="M256 42 L422 102 L422 248 C422 360 350 440 256 480 C162 440 90 360 90 248 L90 102 Z"
+          fill="none" stroke="url(#green)" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M256 68 L398 122 L398 248 C398 340 340 412 256 450 C172 412 114 340 114 248 L114 122 Z"
+          fill="none" stroke="#9AA0A6" stroke-opacity="0.38" stroke-width="2"/>
+    <path d="M108 116 L256 60 L404 116" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- S maciza y angulosa, estilo superhero, llenando el escudo -->
+  <path d="M348 148 L210 148 L152 200 L152 232 L262 232 L348 278 L348 308 L288 358 L165 358"
+        fill="none" stroke="#0B3B06" stroke-width="76" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="5" opacity="0.9"/>
+  <path d="M348 148 L210 148 L152 200 L152 232 L262 232 L348 278 L348 308 L288 358 L165 358"
+        fill="none" stroke="url(#green)" stroke-width="58" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="5" filter="url(#glow)"/>
+  <!-- muescas diagonales para dar forma de S clásica -->
+  <path d="M210 148 L152 200" fill="none" stroke="#050606" stroke-width="6" stroke-opacity="0.35"/>
+  <path d="M262 232 L348 278" fill="none" stroke="#050606" stroke-width="6" stroke-opacity="0.35"/>
+  <path d="M288 358 L165 358" fill="none" stroke="#FFD400" stroke-width="9" stroke-linecap="square" filter="url(#glow)"/>
+
+  <!-- Barrido de escaneo -->
+  <path d="M140 406 L372 406" fill="none" stroke="url(#scan)" stroke-width="3" opacity="0.9"/>
+  <circle cx="140" cy="406" r="4" fill="#FFD400"/>
+  <circle cx="372" cy="406" r="4" fill="#FF2D2D"/>
+
+  <!-- Sigla abajo: OBD amarillo, 2 negro sobre pastilla amarilla -->
+  <text x="186" y="444" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="800" fill="#FFD400" letter-spacing="4">OBD</text>
+  <rect x="284" y="414" width="42" height="42" rx="9" fill="#FFD400"/>
+  <text x="305" y="445" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" fill="#0B0B0C">2</text>
+
+  <!-- Tres estados -->
+  <circle cx="230" cy="472" r="6" fill="#39FF14" filter="url(#glow)"/>
+  <circle cx="256" cy="476" r="6" fill="#FFD400"/>
+  <circle cx="282" cy="472" r="6" fill="#FF2D2D"/>
+</svg>
