@@ -4,7 +4,7 @@ package com.silviaobd2.obd
 class Elm327Protocol(private val transport: ObdTransport) {
 
     fun initialize() {
-        transport.open()
+        if (!transport.isConnected) transport.open()
         send("ATZ")
         send("ATE0")
         send("ATL0")
@@ -106,7 +106,8 @@ class Elm327Protocol(private val transport: ObdTransport) {
     /** Borrado de DTC. La UI debe pedir confirmación antes de llamarlo. */
     fun clearDtc(): Boolean = normalizar(send("04")).contains("44")
 
-    fun fullScan(): DiagnosticReport {
+    /** @param closeTransport false para reutilizar una conexión Bluetooth ya abierta. */
+    fun fullScan(closeTransport: Boolean = true): DiagnosticReport {
         try {
             initialize()
             val dtcs = readDtc()
@@ -115,7 +116,7 @@ class Elm327Protocol(private val transport: ObdTransport) {
             val vin = readVin()
             return DiagnosticReport(dtcs, freeze, mode06, vin)
         } finally {
-            transport.close()
+            if (closeTransport) transport.close()
         }
     }
 

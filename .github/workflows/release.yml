@@ -2,7 +2,7 @@ name: Silvia OBD2 · APK firmada
 
 on:
   push:
-    tags: ['demo-v*']
+    tags: ['demo-v*', 'v*']
   workflow_dispatch:
 
 permissions:
@@ -63,8 +63,8 @@ jobs:
         run: |
           gradle :app:assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/SilviaOBD2-0.1.0-demo.apk
-          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.1.0-demo.apk
+             app/build/outputs/apk/release/SilviaOBD2-0.2.0.apk
+          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.2.0.apk
 
       - name: Verificar firma APK
         run: |
@@ -76,16 +76,17 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: SilviaOBD2-demo-firmada
-          path: app/build/outputs/apk/release/SilviaOBD2-0.1.0-demo.apk
+          name: SilviaOBD2-v0.2-firmada
+          path: app/build/outputs/apk/release/SilviaOBD2-0.2.0.apk
 
       - name: Publicar en GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: demo-v0.1
-          name: Silvia OBD2 demo v0.1 (firmada)
+          tag_name: v0.2
+          name: Silvia OBD2 v0.2 (firmada)
           body: |
             APK firmada con el keystore de Silvia OBD2.
-            Incluye núcleo ELM327 Mode 01/02/03/04/06/09, Bluetooth SPP, voz Lia y bitácora.
-            18 tests unitarios superados. Versión de demostración: pendiente de validación en coche.
-          files: app/build/outputs/apk/release/SilviaOBD2-0.1.0-demo.apk
+            Incluye 17 pantallas + menú, datos en vivo por Bluetooth SPP, ELM327 Mode 01/02/03/04/06/09,
+            voz Lia, vibración, umbrales configurables, altitud GPS, grabación CSV y bitácora.
+            Instalar sobre la demo v0.1: conserva la firma, se actualiza como una app normal.
+          files: app/build/outputs/apk/release/SilviaOBD2-0.2.0.apk

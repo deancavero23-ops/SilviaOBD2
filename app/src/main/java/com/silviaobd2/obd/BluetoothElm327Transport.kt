@@ -20,15 +20,31 @@ class BluetoothElm327Transport(private val device: BluetoothDevice) : ObdTranspo
 
     @Throws(SecurityException::class)
     override fun open() {
+        if (isConnected) return
         if (BluetoothAdapter.getDefaultAdapter()?.isEnabled != true) {
             throw ObdException("Bluetooth desactivado")
         }
         val s = device.createRfcommSocketToServiceRecord(uuid)
         socket = s
-        s.connect()
+        try {
+            s.connect()
+        } catch (e: Exception) {
+            s.close()
+            socket = null
+            throw ObdException("No se pudo conectar: ${e.message ?: e::class.java.simpleName}")
+        }
         input = s.inputStream
         output = s.outputStream
         isConnected = true
+        // Algunos adaptadores envían un banner inicial; se descarta para no mezclarlo con ATZ.
+        try {
+            if (input?.available() ?: 0 > 0) {
+                val basura = ByteArray(512)
+                input?.read(basura)
+            }
+        } catch (e: Exception) {
+            // No es fatal: el banner se filtra al decodificar.
+        }
     }
 
     override fun send(command: String): String {
@@ -38,22 +54,26 @@ class BluetoothElm327Transport(private val device: BluetoothDevice) : ObdTranspo
         out.write((command.trim() + "\r").toByteArray())
         out.flush()
 
-        val buffer = ByteArray(1024)
+        val buffer = ByteArray(2048)
         val respuesta = StringBuilder()
-        val limite = System.currentTimeMillis() + 3000
+        val limite = System.currentTimeMillis() + 8000
 
         while (System.currentTimeMillis() < limite) {
             if (inp.available() > 0) {
                 val n = inp.read(buffer)
                 if (n > 0) {
-                    respuesta.append(String(buffer, 0, n))
+                    respuesta.append(String(buffer, 0, n, Charsets.US_ASCII))
                     if (respuesta.contains('>')) break
+                } else if (n < 0) {
+                    throw ObdException("Adaptador desconectado")
                 }
             } else {
-                Thread.sleep(20)
+                Thread.sleep(15)
             }
         }
-        if (!respuesta.contains('>')) throw ObdException("Sin respuesta del adaptador")
+        if (!respuesta.contains('>')) {
+            throw ObdException("Sin respuesta del adaptador (8 s)")
+        }
         return respuesta.toString()
     }
 

@@ -55,27 +55,48 @@ data class LiveSnapshot(
 }
 
 /** Umbrales configurables por id de métrica. Verde / amarillo / rojo / gris. */
+data class UmbralConfig(
+    var rpmWarn: Double = 4500.0,
+    var rpmCrit: Double = 6000.0,
+    var coolantWarn: Double = 100.0,
+    var coolantCrit: Double = 110.0,
+    var voltWarn: Double = 12.5,
+    var voltCrit: Double = 11.5,
+    var trimWarn: Double = 10.0,
+    var trimCrit: Double = 20.0,
+    var rendimiento: Double = 0.28
+)
+
 object Umbrales {
+
+    private var config = UmbralConfig()
+
+    fun configurar(nueva: UmbralConfig) {
+        config = nueva.copy()
+    }
+
+    fun actual(): UmbralConfig = config.copy()
+
     fun nivel(id: String, v: Double?): AlertLevel = when {
         v == null -> AlertLevel.UNKNOWN
         id == "rpm" -> when {
-            v > 6000 -> AlertLevel.CRIT
-            v > 4500 -> AlertLevel.WARN
+            v > config.rpmCrit -> AlertLevel.CRIT
+            v > config.rpmWarn -> AlertLevel.WARN
             else -> AlertLevel.OK
         }
         id == "coolant" -> when {
-            v > 110 -> AlertLevel.CRIT
-            v > 100 -> AlertLevel.WARN
+            v > config.coolantCrit -> AlertLevel.CRIT
+            v > config.coolantWarn -> AlertLevel.WARN
             else -> AlertLevel.OK
         }
         id == "voltage" -> when {
-            v < 11.5 -> AlertLevel.CRIT
-            v < 12.5 -> AlertLevel.WARN
+            v < config.voltCrit -> AlertLevel.CRIT
+            v < config.voltWarn -> AlertLevel.WARN
             else -> AlertLevel.OK
         }
         id == "stft" || id == "ltft" -> when {
-            abs(v) > 20 -> AlertLevel.CRIT
-            abs(v) > 10 -> AlertLevel.WARN
+            abs(v) > config.trimCrit -> AlertLevel.CRIT
+            abs(v) > config.trimWarn -> AlertLevel.WARN
             else -> AlertLevel.OK
         }
         id == "maf" -> when {

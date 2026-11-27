@@ -5,14 +5,19 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Typeface
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -20,44 +25,87 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
 import com.silviaobd2.obd.AlertLevel
 import com.silviaobd2.obd.Bitacora
 import com.silviaobd2.obd.BluetoothElm327Transport
 import com.silviaobd2.obd.DiagnosticReport
 import com.silviaobd2.obd.Elm327Protocol
+import com.silviaobd2.obd.LiveSnapshot
 import com.silviaobd2.obd.Mode01Reader
-import com.silviaobd2.obd.ObdTransport
+import com.silviaobd2.obd.ObdException
 import com.silviaobd2.obd.Profiles
 import com.silviaobd2.obd.SimulatedTransport
+import com.silviaobd2.obd.UmbralConfig
+import com.silviaobd2.obd.Umbrales
 import com.silviaobd2.voice.VoiceAlerts
+import java.io.File
+import java.util.Locale
 
 /**
- * Scaffold ejecutable: interfaz propia, actualización automática y avisos por color.
- * Los datos son SIMULADOS; el núcleo ELM327 se implementará en la siguiente capa.
+ * Silvia OBD2 v0.2: navegación completa (17 pantallas + menú), datos en vivo por
+ * Bluetooth SPP cuando el adaptador está conectado y demodata cuando no lo está.
+ * Toda operación sensible pasa por try/catch y queda registrada en bitácora.
  */
 class MainActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
-    private var auto = true
-    private var frecuencia = 2 // Hz, configurable entre 1 y 5
+    private val bloqueo = Any()
 
-    private lateinit var datos: TextView
-    private lateinit var aviso: TextView
-    private lateinit var btnAuto: Button
-    private lateinit var btnFreq: Button
-    private lateinit var diagStatus: TextView
-    private lateinit var diagResult: TextView
-    private lateinit var btStatus: TextView
-    private lateinit var btSpinner: Spinner
-    private lateinit var btnClear: Button
-    private lateinit var btnLog: Button
-    private lateinit var logText: TextView
+    private var auto = true
+    private var frecuencia = 2
+    private var pantalla = "tablero"
+    private var modoReal = false
+    private var transporteReal: BluetoothElm327Transport? = null
+    private var dispositivos: List<BluetoothDevice> = emptyList()
+    private var btSpinner: Spinner? = null
+
+    private var estadoConexion = ""
+    private var estadoScan = ""
+    private var estadoGrabacion = ""
+    private var rutaGrabacion = ""
+    private var grabando = false
+    private var ultimoInforme: DiagnosticReport? = null
+    private var ultimoNivel: AlertLevel? = null
+    private val registros = mutableListOf<String>()
+
+    private lateinit var contenedor: LinearLayout
+    private lateinit var estadoGeneral: TextView
     private lateinit var voz: VoiceAlerts
     private lateinit var bitacora: Bitacora
-    private var logVisible = false
-    private var ultimoNivel: AlertLevel? = null
-    private var dispositivos: List<BluetoothDevice> = emptyList()
+
+    private var actualizador: ((LiveSnapshot) -> Unit)? = null
+
     private val btRequestCode = 1001
+    private val gpsRequestCode = 1002
+
+    private var altitudGps: String? = null
+    private var umbrales = UmbralConfig()
+    private var fallosConsecutivos = 0
+
+    private val locationManager: LocationManager? by lazy {
+        getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+    }
+    private val locationListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            altitudGps = try {
+                if (location.hasAccuracy() || location.altitude != 0.0) {
+                    String.format(Locale("es", "ES"), "%,.0f m", location.altitude)
+                } else null
+            } catch (e: Exception) {
+                null
+            }
+        }
+
+        override fun onProviderDisabled(provider: String) {
+            altitudGps = null
+        }
+
+        override fun onProviderEnabled(provider: String) = Unit
+
+        @Deprecated("Obsoleto desde API 29; se mantiene por compatibilidad")
+        override fun onStatusChanged(provider: String, status: Int, extras: Bundle) = Unit
+    }
 
     private val verde = Color.parseColor("#39FF14")
     private val amarillo = Color.parseColor("#FFD400")
@@ -69,428 +117,91 @@ class MainActivity : Activity() {
 
     private val tick = object : Runnable {
         override fun run() {
-            if (auto) actualizarEnVivo()
+            if (auto) leerYMostrar()
             handler.postDelayed(this, 1000L / frecuencia)
-        }
-    }
-
-    /** Los valores vienen del decodificador Mode 01, no de cadenas escritas a mano. */
-    private fun actualizarEnVivo() {
-        try {
-            val snap = Mode01Reader(SimulatedTransport()).readLive()
-            val nivel = snap.nivelGeneral()
-            val color = when (nivel) {
-                AlertLevel.CRIT -> rojo
-                AlertLevel.WARN -> amarillo
-                AlertLevel.OK -> verde
-                AlertLevel.UNKNOWN -> gris
-            }
-            datos.text = snap.resumen()
-            datos.setTextColor(color)
-            aviso.text = snap.aviso()
-            aviso.setTextColor(color)
-
-            if (nivel != ultimoNivel) {
-                if (nivel != AlertLevel.UNKNOWN) voz.anunciar(snap.aviso(), nivel)
-                ultimoNivel = nivel
-            }
-        } catch (e: Exception) {
-            datos.text = getString(R.string.live_error) + " " +
-                (e.message ?: e::class.java.simpleName)
-            datos.setTextColor(gris)
-            aviso.text = ""
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        voz = VoiceAlerts(this)
-        val guardado = getPreferences(MODE_PRIVATE).getString("bitacora", "").orEmpty()
-        bitacora = Bitacora(guardado)
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(fondo)
-            setPadding(28, 32, 28, 28)
-        }
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(fondo)
-            addView(
-                root,
-                ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
+        estadoConexion = s("status_demo2")
+        estadoScan = s("status_no_report")
+        estadoGrabacion = s("btn_record")
+
+        val prefs = getPreferences(MODE_PRIVATE)
+        val guardado = prefs.getString("bitacora", "").orEmpty()
+        bitacora = Bitacora(guardado)
+        umbrales = cargarUmbrales(prefs)
+        Umbrales.configurar(umbrales)
+        voz = VoiceAlerts(this)
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            activarGps()
+        } else {
+            requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
+                gpsRequestCode
             )
         }
 
-        root.addView(
-            TextView(this).apply {
-                text = getString(R.string.app_name)
-                textSize = 26f
-                setTextColor(verde)
-                gravity = Gravity.CENTER
-            },
-            lp()
-        )
-        root.addView(
-            TextView(this).apply {
-                text = getString(R.string.subtitle)
-                textSize = 12f
-                setTextColor(gris)
-                gravity = Gravity.CENTER
-            },
-            lp()
-        )
-        root.addView(
-            TextView(this).apply {
-                text = getString(R.string.status_demo)
-                textSize = 13f
-                setTextColor(amarillo)
-                gravity = Gravity.CENTER
-            },
-            lp(top = 18)
-        )
-
-        val tarjetaDatos = tarjeta().apply {
-            addView(TextView(this@MainActivity).apply {
-                text = getString(R.string.live_title)
-                textSize = 15f
-                setTextColor(blanco)
-            })
-            datos = TextView(this@MainActivity).apply {
-                text = getString(R.string.live_wait)
-                textSize = 13f
-                setTextColor(verde)
-                setPadding(0, 10, 0, 0)
-            }
-            addView(datos)
-            aviso = TextView(this@MainActivity).apply {
-                text = ""
-                textSize = 12f
-                setTextColor(verde)
-                setPadding(0, 10, 0, 0)
-            }
-            addView(aviso)
+        val scroll = ScrollView(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(22, 20, 22, 28)
         }
-        root.addView(tarjetaDatos, lp(top = 16))
-
-        btnAuto = Button(this).apply {
-            text = getString(R.string.auto_on)
-            setTextColor(verde)
-            setOnClickListener {
-                auto = !auto
-                text = if (auto) getString(R.string.auto_on) else getString(R.string.auto_off)
-            }
-        }
-        root.addView(btnAuto, lp(top = 14))
-
-        btnFreq = Button(this).apply {
-            text = getString(R.string.freq, frecuencia)
-            setTextColor(gris)
-            setOnClickListener {
-                frecuencia = if (frecuencia >= 5) 1 else frecuencia + 1
-                text = getString(R.string.freq, frecuencia)
-            }
-        }
-        root.addView(btnFreq, lp(top = 8))
-
-        root.addView(
-            Button(this).apply {
-                text = getString(R.string.scan_demo)
-                setBackgroundColor(verde)
-                setTextColor(fondo)
-                setOnClickListener {
-                    auto = false
-                    btnAuto.text = getString(R.string.auto_off)
-                    datos.text = "P0301 · URGENTE · encendido C1\nP0171 · REVISAR · mezcla pobre B1\nP0455 · REVISAR · fuga EVAP grande"
-                    datos.setTextColor(rojo)
-                    aviso.text = getString(R.string.scan_done)
-                    aviso.setTextColor(amarillo)
-                }
-            },
-            lp(top = 8)
+        scroll.addView(
+            root,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
         )
 
-        val tarjetaDiag = tarjeta().apply {
-            addView(TextView(this@MainActivity).apply {
-                text = getString(R.string.diag_result_title)
-                textSize = 15f
-                setTextColor(blanco)
-            })
-            diagStatus = TextView(this@MainActivity).apply {
-                text = ""
-                textSize = 12f
-                setTextColor(amarillo)
-                setPadding(0, 8, 0, 0)
-            }
-            addView(diagStatus)
-            diagResult = TextView(this@MainActivity).apply {
-                text = ""
-                textSize = 12f
-                setTextColor(verde)
-                setPadding(0, 8, 0, 0)
-            }
-            addView(diagResult)
+        root.addView(tv(s("app_name"), 27f, verde, true))
+        root.addView(tv(s("subtitle"), 12f, gris))
+        estadoGeneral = tv(estadoConexion, 13f, amarillo)
+        root.addView(estadoGeneral, lp(14))
+
+        contenedor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(contenedor, lp(14))
+
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
         }
-        root.addView(tarjetaDiag, lp(top = 14))
-
-        root.addView(
-            Button(this).apply {
-                text = getString(R.string.diag_full)
-                setBackgroundColor(amarillo)
-                setTextColor(fondo)
-                setOnClickListener { runFullScan() }
-            },
-            lp(top = 8)
+        val navItems = listOf(
+            "tablero" to "◉ " + s("screen_tablero"),
+            "dtc" to "⚠ " + s("screen_dtc"),
+            "menu" to "☰ " + s("screen_menu"),
+            "inyectores" to "⛽ " + s("screen_inyectores"),
+            "informe" to "▤ " + s("screen_informe")
         )
-
-        val tarjetaBt = tarjeta().apply {
-            addView(TextView(this@MainActivity).apply {
-                text = getString(R.string.bt_title)
-                textSize = 15f
-                setTextColor(blanco)
-            })
-            addView(TextView(this@MainActivity).apply {
-                text = getString(R.string.bt_hint)
-                textSize = 11f
-                setTextColor(gris)
-                setPadding(0, 6, 0, 0)
-            })
-            btSpinner = Spinner(this@MainActivity)
-            addView(btSpinner)
-            btStatus = TextView(this@MainActivity).apply {
-                text = getString(R.string.bt_status_idle)
-                textSize = 12f
-                setTextColor(amarillo)
-                setPadding(0, 8, 0, 0)
-            }
-            addView(btStatus)
+        navItems.forEach { (id, texto) ->
+            nav.addView(boton(texto, { mostrarPantalla(id) }))
         }
-        root.addView(tarjetaBt, lp(top = 14))
-
-        root.addView(
-            Button(this).apply {
-                text = getString(R.string.bt_refresh)
-                setOnClickListener { actualizarDispositivos() }
-            },
-            lp(top = 8)
-        )
-        root.addView(
-            Button(this).apply {
-                text = getString(R.string.bt_test)
-                setOnClickListener { probarAdaptador() }
-            },
-            lp(top = 8)
-        )
-        root.addView(
-            Button(this).apply {
-                text = getString(R.string.bt_scan)
-                setBackgroundColor(verde)
-                setTextColor(fondo)
-                setOnClickListener { escanearBluetooth() }
-            },
-            lp(top = 8)
-        )
-
-        root.addView(
-            TextView(this).apply {
-                text = getString(R.string.voice_hint)
-                textSize = 11f
-                setTextColor(gris)
-                setPadding(0, 14, 0, 0)
-            },
-            lp(top = 8)
-        )
-
-        btnClear = Button(this).apply {
-            text = getString(R.string.clear_dtc)
-            setBackgroundColor(rojo)
-            setTextColor(blanco)
-            setOnClickListener { confirmarBorrado() }
-        }
-        root.addView(btnClear, lp(top = 8))
-
-        btnLog = Button(this).apply {
-            text = getString(R.string.log_toggle)
-            setTextColor(amarillo)
-            setOnClickListener {
-                logVisible = !logVisible
-                logText.visibility = if (logVisible) View.VISIBLE else View.GONE
-                text = if (logVisible) getString(R.string.log_hide) else getString(R.string.log_toggle)
-            }
-        }
-        root.addView(btnLog, lp(top = 8))
-
-        logText = TextView(this).apply {
-            text = bitacora.formato()
-            textSize = 11f
-            setTextColor(gris)
-            visibility = View.GONE
-            setPadding(0, 8, 0, 0)
-        }
-        root.addView(logText, lp(top = 4))
-
-        root.addView(
-            TextView(this).apply {
-                text = getString(R.string.limits_demo)
-                textSize = 11f
-                setTextColor(gris)
-                setPadding(0, 18, 0, 0)
-            },
-            lp(top = 8)
-        )
+        root.addView(nav, lp(18))
 
         setContentView(scroll)
-        actualizarEnVivo()
+        mostrarPantalla("tablero")
         actualizarDispositivos()
         handler.post(tick)
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
+        try {
+            locationManager?.removeUpdates(locationListener)
+        } catch (e: Exception) {
+            // El proveedor pudo desactivarse antes de cerrar la actividad.
+        }
+        synchronized(bloqueo) {
+            transporteReal?.close()
+            transporteReal = null
+        }
         voz.cerrar()
         super.onDestroy()
-    }
-
-    private fun confirmarBorrado() {
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.clear_confirm_title))
-            .setMessage(getString(R.string.clear_confirm_msg))
-            .setPositiveButton(getString(R.string.clear_yes)) { _, _ -> ejecutarBorrado() }
-            .setNegativeButton(getString(R.string.clear_no), null)
-            .show()
-    }
-
-    /** Borrado siempre confirmado y registrado. Nunca se ejecuta sin diálogo previo. */
-    private fun ejecutarBorrado() {
-        btnClear.isEnabled = false
-        diagStatus.text = getString(R.string.clear_running)
-        Thread {
-            var resultado = "ERROR"
-            try {
-                val transporte = SimulatedTransport()
-                val protocolo = Elm327Protocol(transporte)
-                protocolo.initialize()
-                val borrado = protocolo.clearDtc()
-                transporte.close()
-                resultado = if (borrado) "OK" else "SIN CONFIRMACIÓN"
-            } catch (e: Exception) {
-                resultado = e.message ?: e::class.java.simpleName
-            }
-            bitacora.registrar(
-                accion = getString(R.string.log_clear_action),
-                codigos = listOf("P0301", "P0171", "P0455"),
-                resultado = resultado
-            )
-            runOnUiThread {
-                btnClear.isEnabled = true
-                diagStatus.text = getString(R.string.clear_done)
-                refrescarBitacora()
-                voz.anunciar(getString(R.string.clear_done), AlertLevel.UNKNOWN)
-            }
-        }.start()
-    }
-
-    private fun refrescarBitacora() {
-        logText.text = bitacora.formato()
-        getPreferences(MODE_PRIVATE).edit()
-            .putString("bitacora", bitacora.serializar())
-            .apply()
-    }
-
-    private fun runFullScan() {
-        ejecutarScan(SimulatedTransport())
-    }
-
-    private fun ejecutarScan(transport: ObdTransport) {
-        diagStatus.text = getString(R.string.diag_running)
-        diagResult.text = ""
-        Thread {
-            try {
-                val informe = Elm327Protocol(transport).fullScan()
-                runOnUiThread {
-                    diagStatus.text = getString(R.string.diag_done)
-                    diagResult.text = formatReport(informe)
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    diagStatus.text = getString(R.string.diag_error) + " " +
-                        (e.message ?: e::class.java.simpleName)
-                    diagResult.text = ""
-                }
-            }
-        }.start()
-    }
-
-    private fun escanearBluetooth() {
-        if (!asegurarPermisoBt()) return
-        val dispositivo = dispositivoSeleccionado()
-        if (dispositivo == null) {
-            btStatus.text = getString(R.string.bt_none)
-            return
-        }
-        ejecutarScan(BluetoothElm327Transport(dispositivo))
-    }
-
-    private fun probarAdaptador() {
-        if (!asegurarPermisoBt()) return
-        val dispositivo = dispositivoSeleccionado()
-        if (dispositivo == null) {
-            btStatus.text = getString(R.string.bt_none)
-            return
-        }
-        btStatus.text = getString(R.string.bt_testing)
-        Thread {
-            val transporte = BluetoothElm327Transport(dispositivo)
-            try {
-                transporte.open()
-                val id = transporte.send("ATZ").replace('\r', ' ').replace('\n', ' ').trim()
-                transporte.close()
-                runOnUiThread { btStatus.text = getString(R.string.bt_ok) + " " + id }
-            } catch (e: Exception) {
-                transporte.close()
-                runOnUiThread {
-                    btStatus.text = getString(R.string.bt_fail) + " " +
-                        (e.message ?: e::class.java.simpleName)
-                }
-            }
-        }.start()
-    }
-
-    private fun dispositivoSeleccionado(): BluetoothDevice? =
-        dispositivos.getOrNull(btSpinner.selectedItemPosition)
-
-    private fun asegurarPermisoBt(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), btRequestCode)
-            return false
-        }
-        return true
-    }
-
-    private fun actualizarDispositivos() {
-        if (!asegurarPermisoBt()) {
-            btStatus.text = getString(R.string.bt_permission)
-            return
-        }
-        val lista = mutableListOf<BluetoothDevice>()
-        try {
-            BluetoothAdapter.getDefaultAdapter()?.bondedDevices?.let { lista.addAll(it) }
-        } catch (e: SecurityException) {
-            btStatus.text = getString(R.string.bt_permission)
-            return
-        }
-        dispositivos = lista
-        val nombres = if (lista.isEmpty()) {
-            listOf(getString(R.string.bt_none))
-        } else {
-            lista.map { (it.name ?: "ELM327") + " · " + it.address }
-        }
-        btSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, nombres)
-        btStatus.text = getString(R.string.bt_ready) + " " + lista.size
     }
 
     override fun onRequestPermissionsResult(
@@ -503,32 +214,778 @@ class MainActivity : Activity() {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 actualizarDispositivos()
             } else {
-                btStatus.text = getString(R.string.bt_permission)
+                estadoConexion = s("bt_permission")
+                refrescarPantalla()
+            }
+        } else if (requestCode == gpsRequestCode) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                activarGps()
             }
         }
     }
 
-    private fun formatReport(informe: DiagnosticReport): String {
-        val sb = StringBuilder()
-        sb.append("VIN: ${informe.vin ?: "sin dato en esta ECU"}\n")
-        sb.append("Perfil: ${Profiles.SENTRA_2011.motor}\n")
-        informe.dtcs.forEach { sb.append("• ${it.code} · ${it.description} [${it.status}]\n") }
+    // ---------- Navegación ----------
 
+    private fun s(nombre: String, vararg args: Any?): String {
+        val id = resources.getIdentifier(nombre, "string", packageName)
+        val texto = if (id != 0) getString(id) else nombre
+        return if (args.isEmpty()) texto else String.format(texto, *args)
+    }
+
+    private fun mostrarPantalla(id: String) {
+        pantalla = id
+        contenedor.removeAllViews()
+        actualizador = null
+
+        agregar(s("screen_$id"), 21f, verde, true, 0)
+        if (id != "menu") {
+            agregarBoton(s("btn_back"), { mostrarPantalla("menu") }, top = 8)
+        }
+
+        when (id) {
+            "tablero" -> pantallaTablero()
+            "tiempo" -> pantallaTiempo()
+            "sensores" -> pantallaSensores()
+            "dtc" -> pantallaDtc()
+            "freeze" -> pantallaFreeze()
+            "modo06" -> pantallaModo06()
+            "coches" -> pantallaCoches()
+            "config" -> pantallaConfig()
+            "ecu" -> pantallaEcu()
+            "grabacion" -> pantallaGrabacion()
+            "aceleracion" -> pantallaAceleracion()
+            "emisiones" -> pantallaEmisiones()
+            "kilometraje" -> pantallaKilometraje()
+            "inyectores" -> pantallaInyectores()
+            "service" -> pantallaService()
+            "tecnico" -> pantallaTecnico()
+            "informe" -> pantallaInforme()
+            "menu" -> pantallaMenu()
+            else -> pantallaTablero()
+        }
+        estadoGeneral.text = estadoConexion
+        estadoGeneral.setTextColor(if (modoReal) verde else amarillo)
+    }
+
+    private fun refrescarPantalla() = mostrarPantalla(pantalla)
+
+    private fun pantallaMenu() {
+        val ids = listOf(
+            "tablero", "tiempo", "sensores", "dtc", "freeze", "modo06",
+            "coches", "config", "ecu", "grabacion", "aceleracion", "emisiones",
+            "kilometraje", "inyectores", "service", "tecnico", "informe"
+        )
+        val card = tarjeta()
+        ids.forEachIndexed { i, id ->
+            card.addView(
+                boton("${i + 1}. " + s("screen_$id"), { mostrarPantalla(id) }),
+                lp(if (i == 0) 0 else 8)
+            )
+        }
+        contenedor.addView(card, lp(10))
+        agregar(s("note_ev"), 12f, gris, top = 12)
+    }
+
+    private fun pantallaTablero() {
+        val rpm = agregar("RPM —", 34f, verde, true, 12)
+        val vel = agregar("0 km/h", 28f, blanco, true, 4)
+        val detalle = agregar("", 13f, gris, top = 10)
+
+        actualizador = { snap ->
+            val mapa = snap.metrics.associateBy { it.id }
+            val rpmValor = mapa["rpm"]?.value ?: LiveSnapshot.SIN_DATO
+            val velValor = mapa["speed"]?.value ?: LiveSnapshot.SIN_DATO
+            rpm.text = rpmValor
+            vel.text = velValor
+            val color =colorPorNivel(snap)
+            rpm.setTextColor(color)
+            detalle.text = "${snap.origin}\n${snap.resumen()}"
+        }
+
+        agregar(if (modoReal) s("note_real") else s("note_demo"), 12f, gris, top = 12)
+        agregarBoton(s("btn_connect"), { conectarAdaptador() }, verde, fondo, 12)
+        agregarBoton(s("btn_disconnect"), { desconectarAdaptador() }, gris, blanco, 8)
+        agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 8)
+        agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 8)
+        agregar(estadoConexion, 12f, if (modoReal) verde else amarillo, top = 10)
+    }
+
+    private fun pantallaTiempo() {
+        val datos = agregar(s("live_wait"), 14f, verde, top = 12)
+        val aviso = agregar("", 13f, verde, top = 10)
+        actualizador = { snap ->
+            datos.text = "${s("label_origen")}: ${snap.origin}\n${snap.resumen()}"
+            aviso.text = snap.aviso()
+            val color = colorPorNivel(snap)
+            datos.setTextColor(color)
+            aviso.setTextColor(color)
+        }
+        agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 12)
+        agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
+        agregar(if (modoReal) s("note_real") else s("note_demo"), 12f, gris, top = 10)
+    }
+
+    private fun pantallaSensores() {
+        val texto = agregar("", 12f, verde, top = 12)
+        texto.typeface = Typeface.MONOSPACE
+        actualizador = { snap ->
+            texto.text =
+                "${s("label_origen")}: ${snap.origin}\n\n" +
+                    snap.metrics.joinToString("\n") { m ->
+                        "${m.label.padEnd(16)} ${m.value.padEnd(24)} ${m.source}"
+                    }
+            texto.setTextColor(colorPorNivel(snap))
+        }
+        agregar("OBD = ECU · CALC = calculado · GPS = ubicación", 12f, gris, top = 10)
+    }
+
+    private fun pantallaDtc() {
+        agregar(estadoScan, 13f, amarillo, top = 12)
+        val informe = ultimoInforme
+        val texto = if (informe == null) {
+            s("status_no_report")
+        } else {
+            formatearReporte(informe)
+        }
+        val salida = agregar(texto, 13f, blanco, top = 10)
+        salida.typeface = Typeface.MONOSPACE
+
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, verde, fondo, 12)
+        agregarBoton(s("btn_scan_demo2"), { escanear(false) }, gris, blanco, 8)
+        agregarBoton(s("btn_clear2"), { confirmarBorrado() }, rojo, blanco, 8)
+        agregarBoton(s("btn_log2"), { alternarBitacora() }, amarillo, fondo, 8)
+        agregar(bitacora.formato(), 11f, gris, top = 8)
+        agregar(s("note_clear"), 12f, gris, top = 10)
+    }
+
+    private fun pantallaFreeze() {
+        val informe = ultimoInforme
+        val f = informe?.freezeFrame
+        val texto = if (f == null) {
+            s("status_no_report") + "\n" + LiveSnapshot.SIN_DATO
+        } else {
+            "RPM ${f.rpm ?: "—"} · ${f.speedKph ?: "—"} km/h\n" +
+                "Agua ${f.coolantC ?: "—"} °C · carga ${f.loadPct ?: "—"} %\n" +
+                "TPS ${f.tpsPct ?: "—"} % · nivel ${f.fuelPct ?: "—"} % · ${f.voltage ?: "—"} V"
+        }
+        agregar(texto, 14f, blanco, top = 12)
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
+        agregar(s("note_ev"), 12f, gris, top = 10)
+    }
+
+    private fun pantallaModo06() {
+        val informe = ultimoInforme
+        val cilindros = informe?.mode06?.filter { it.mid == 1 && it.tid in 1..4 }.orEmpty()
+        val texto = if (cilindros.isEmpty()) {
+            LiveSnapshot.SIN_DATO
+        } else {
+            cilindros.joinToString("\n") { "C${it.tid} = ${it.value} eventos" }
+        }
+        agregar(texto, 14f, blanco, top = 12)
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
+        agregar(s("note_ev"), 12f, gris, top = 10)
+    }
+
+    private fun pantallaCoches() {
+        val p = Profiles.SENTRA_2011
+        agregar("${s("label_perfil")}: ${p.nombre}", 16f, blanco, true, 12)
+        agregar("Motor: ${p.motor}", 14f, amarillo, top = 8)
+        agregar("Caja: ${p.caja}", 14f, blanco, top = 6)
+        agregar(p.nota, 12f, gris, top = 10)
+        agregar("${s("label_vin")}: ${ultimoInforme?.vin ?: LiveSnapshot.SIN_DATO}", 13f, verde, top = 10)
+        agregar(s("note_ev"), 12f, gris, top = 12)
+    }
+
+    private fun pantallaConfig() {
+        agregar(s("bt_hint"), 13f, gris, top = 12)
+        contenedor.addView(spinnerDispositivos(), lp(10))
+        agregarBoton(s("btn_refresh"), { actualizarDispositivos() }, top = 8)
+        agregarBoton(s("btn_connect"), { conectarAdaptador() }, verde, fondo, 8)
+        agregarBoton(s("btn_disconnect"), { desconectarAdaptador() }, gris, blanco, 8)
+        agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 8)
+        agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
+        agregar(estadoConexion, 12f, if (modoReal) verde else amarillo, top = 10)
+        agregar(s("voice_hint"), 12f, gris, top = 10)
+
+        agregar("Umbrales de aviso (tocar para aumentar)", 14f, amarillo, true, 14)
+        agregarBoton("RPM aviso: ${fmt(umbrales.rpmWarn)} rpm", { ajustarUmbral("rpmWarn") }, top = 8)
+        agregarBoton("RPM crítico: ${fmt(umbrales.rpmCrit)} rpm", { ajustarUmbral("rpmCrit") }, top = 8)
+        agregarBoton("Agua aviso: ${fmt(umbrales.coolantWarn)} °C", { ajustarUmbral("coolantWarn") }, top = 8)
+        agregarBoton("Agua crítico: ${fmt(umbrales.coolantCrit)} °C", { ajustarUmbral("coolantCrit") }, top = 8)
+        agregarBoton("Voltaje aviso: ${fmt(umbrales.voltWarn)} V", { ajustarUmbral("voltWarn") }, top = 8)
+        agregarBoton("Voltaje crítico: ${fmt(umbrales.voltCrit)} V", { ajustarUmbral("voltCrit") }, top = 8)
+        agregarBoton("Trims aviso: ±${fmt(umbrales.trimWarn)} %", { ajustarUmbral("trimWarn") }, top = 8)
+        agregarBoton("Trims crítico: ±${fmt(umbrales.trimCrit)} %", { ajustarUmbral("trimCrit") }, top = 8)
+        agregarBoton(
+            "Rendimiento: ${fmt(umbrales.rendimiento * 100)} %",
+            { cambiarRendimiento() },
+            top = 8
+        )
+
+        agregar("Altitud GPS: ${altitudGps ?: LiveSnapshot.SIN_DATO}", 12f, gris, top = 12)
+        agregarBoton("Activar / actualizar GPS", { activarGps(true) }, top = 8)
+        agregar("Gris = sin dato · verde = OK · amarillo = preventivo · rojo = crítico", 11f, gris, top = 10)
+    }
+
+    private fun pantallaEcu() {
+        val informe = ultimoInforme
+        agregar("${s("label_vin")}: ${informe?.vin ?: LiveSnapshot.SIN_DATO}", 15f, verde, true, 12)
+        agregar("${s("label_pids")}: 04 05 06 07 0C 0D 11 2F 42 10 14 5E", 13f, blanco, top = 10)
+        agregar("${s("label_readiness")}: ${LiveSnapshot.SIN_DATO}", 13f, gris, top = 8)
+        agregar("Perfil: ${Profiles.SENTRA_2011.motor}", 13f, amarillo, top = 8)
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
+    }
+
+    private fun pantallaGrabacion() {
+        val estado = agregar(estadoGrabacion, 14f, amarillo, top = 12)
+        val detalle = agregar("${s("label_registros")}: ${registros.size}", 13f, blanco, top = 8)
+        if (rutaGrabacion.isNotBlank()) {
+            agregar("${s("label_ruta")}: $rutaGrabacion", 11f, gris, top = 6)
+        }
+        actualizador = { detalle.text = "${s("label_registros")}: ${registros.size}" }
+        agregarBoton(s("btn_record"), {
+            grabando = !grabando
+            estadoGrabacion = if (grabando) "● Grabando…" else s("btn_record")
+            if (!grabando) guardarGrabacion()
+            refrescarPantalla()
+        }, if (grabando) rojo else verde, if (grabando) blanco else fondo, 12)
+        agregar(s("note_grabacion"), 12f, gris, top = 10)
+    }
+
+    private fun pantallaAceleracion() {
+        val texto = agregar("", 16f, verde, true, 12)
+        actualizador = { snap ->
+            val vel = snap.metrics.firstOrNull { it.id == "speed" }?.value ?: LiveSnapshot.SIN_DATO
+            texto.text = "Velocidad actual: $vel\n0-100 km/h: cronómetro disponible con datos reales"
+        }
+        agregar(s("note_ev"), 12f, gris, top = 10)
+    }
+
+    private fun pantallaEmisiones() {
+        agregar(s("note_emisiones"), 13f, amarillo, top = 12)
+        val informe = ultimoInforme
+        val texto = if (informe?.mode06?.isEmpty() != false) {
+            LiveSnapshot.SIN_DATO
+        } else {
+            informe.mode06.joinToString("\n") { "MID ${it.mid} · TID ${it.tid} = ${it.value}" }
+        }
+        agregar(texto, 13f, blanco, top = 10)
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
+    }
+
+    private fun pantallaKilometraje() {
+        agregar("${s("label_vin")}: ${ultimoInforme?.vin ?: LiveSnapshot.SIN_DATO}", 14f, blanco, top = 12)
+        agregar("Odómetro: ${LiveSnapshot.SIN_DATO}", 14f, gris, top = 8)
+        agregar(s("note_km"), 12f, amarillo, top = 10)
+    }
+
+    private fun pantallaInyectores() {
+        agregar(s("note_inyectores"), 13f, amarillo, top = 12)
+        val cilindros = ultimoInforme?.mode06?.filter { it.mid == 1 && it.tid in 1..4 }.orEmpty()
+        val texto = if (cilindros.isEmpty()) {
+            "Prueba general: ${LiveSnapshot.SIN_DATO}\nAsistente manual: seguir orden de encendido del fabricante."
+        } else {
+            cilindros.joinToString("\n") { "Cilindro ${it.tid}: ${it.value} eventos · comparar" }
+        }
+        agregar(texto, 13f, blanco, top = 10)
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
+    }
+
+    private fun pantallaService() {
+        val texto = agregar("ATF CVT: ${LiveSnapshot.SIN_DATO}", 15f, amarillo, true, 12)
+        actualizador = { snap ->
+            val atf = snap.metrics.firstOrNull { it.id == "atf" }?.value ?: LiveSnapshot.SIN_DATO
+            texto.text = "ATF CVT: $atf"
+        }
+        agregar(s("note_service"), 12f, gris, top = 10)
+        agregarBoton(s("btn_clear2"), { confirmarBorrado() }, rojo, blanco, 12)
+    }
+
+    private fun pantallaTecnico() {
+        val codigo = ultimoInforme?.dtcs?.firstOrNull()?.code ?: "P0301"
+        agregar(s("note_tecnico"), 12f, gris, top = 12)
+        agregar("Código: $codigo", 18f, rojo, true, 10)
+        agregar("Causa probable: encendido, mezcla o admisión según PID en vivo.", 13f, blanco, top = 8)
+        agregar("Pasos: 1) confirmar DTC 2) freeze frame 3) Mode 06 4) trims y MAF 5) revisar bujías/bobina.", 13f, blanco, top = 8)
+        agregar("Esquema genérico: batería → ECU → bobina → bujía → cilindro.", 12f, gris, top = 8)
+        agregar("Recomendación: no borrar hasta corregir la causa; registrar en bitácora.", 13f, amarillo, top = 8)
+    }
+
+    private fun pantallaInforme() {
+        agregar(s("note_informe"), 12f, gris, top = 12)
+        val texto = agregar(formatearInforme(), 12f, blanco, top = 10)
+        texto.typeface = Typeface.MONOSPACE
+        agregarBoton(s("btn_share"), { compartirInforme() }, verde, fondo, 12)
+        agregarBoton(s("btn_log2"), { alternarBitacora() }, amarillo, fondo, 8)
+        agregar(bitacora.formato(), 11f, gris, top = 8)
+    }
+
+    // ---------- Datos en vivo y Bluetooth ----------
+
+    private fun colorPorNivel(snap: LiveSnapshot): Int = when (snap.nivelGeneral()) {
+        AlertLevel.CRIT -> rojo
+        AlertLevel.WARN -> amarillo
+        AlertLevel.OK -> verde
+        AlertLevel.UNKNOWN -> gris
+    }
+
+    private fun leerYMostrar() {
+        val snap = try {
+            synchronized(bloqueo) {
+                val transporte = if (modoReal && transporteReal?.isConnected == true) {
+                    transporteReal!!
+                } else {
+                    SimulatedTransport()
+                }
+                val origen = if (transporte is BluetoothElm327Transport) "BLUETOOTH" else "SIMULADO"
+                Mode01Reader(transporte, origen, altitudGps, umbrales.rendimiento).readLive()
+            }
+        } catch (e: Exception) {
+            fallosConsecutivos++
+            if (modoReal && fallosConsecutivos >= 3) {
+                val mensaje = e.message ?: "sin respuesta OBD"
+                desconectarAdaptador()
+                estadoConexion = s("status_error", mensaje)
+                refrescarPantalla()
+            }
+            return
+        }
+        fallosConsecutivos = 0
+
+        actualizador?.invoke(snap)
+        val nivel = snap.nivelGeneral()
+        if (nivel != ultimoNivel) {
+            if (nivel != AlertLevel.UNKNOWN) voz.anunciar(snap.aviso(), nivel)
+            ultimoNivel = nivel
+        }
+        if (grabando) {
+            registros.add(snap.origin + ";" + System.currentTimeMillis() + ";" +
+                snap.resumen().replace('\n', '|'))
+        }
+    }
+
+    private fun alternarAuto() {
+        auto = !auto
+        refrescarPantalla()
+    }
+
+    private fun cambiarFrecuencia() {
+        frecuencia = if (frecuencia >= 5) 1 else frecuencia + 1
+        refrescarPantalla()
+    }
+
+    private fun fmt(v: Double): String {
+        val locale = Locale("es", "ES")
+        return if (v % 1.0 == 0.0) {
+            String.format(locale, "%,.0f", v)
+        } else {
+            String.format(locale, "%,.1f", v)
+        }
+    }
+
+    private fun ajustarUmbral(clave: String) {
+        when (clave) {
+            "rpmWarn" -> umbrales.rpmWarn = ciclo(umbrales.rpmWarn, 3500.0, 6000.0, 250.0)
+            "rpmCrit" -> umbrales.rpmCrit = ciclo(umbrales.rpmCrit, 5000.0, 8000.0, 250.0)
+            "coolantWarn" -> umbrales.coolantWarn = ciclo(umbrales.coolantWarn, 90.0, 110.0, 2.0)
+            "coolantCrit" -> umbrales.coolantCrit = ciclo(umbrales.coolantCrit, 100.0, 125.0, 2.0)
+            "voltWarn" -> umbrales.voltWarn = ciclo(umbrales.voltWarn, 11.8, 13.5, 0.2)
+            "voltCrit" -> umbrales.voltCrit = ciclo(umbrales.voltCrit, 10.5, 12.0, 0.2)
+            "trimWarn" -> umbrales.trimWarn = ciclo(umbrales.trimWarn, 5.0, 20.0, 1.0)
+            "trimCrit" -> umbrales.trimCrit = ciclo(umbrales.trimCrit, 10.0, 35.0, 1.0)
+        }
+        if (umbrales.rpmCrit <= umbrales.rpmWarn) umbrales.rpmCrit = umbrales.rpmWarn + 250
+        if (umbrales.coolantCrit <= umbrales.coolantWarn) {
+            umbrales.coolantCrit = umbrales.coolantWarn + 2
+        }
+        if (umbrales.voltCrit >= umbrales.voltWarn) umbrales.voltCrit = umbrales.voltWarn - 0.2
+        if (umbrales.trimCrit <= umbrales.trimWarn) umbrales.trimCrit = umbrales.trimWarn + 1
+        Umbrales.configurar(umbrales)
+        guardarUmbrales()
+        refrescarPantalla()
+    }
+
+    private fun ciclo(actual: Double, min: Double, max: Double, paso: Double): Double {
+        val siguiente = actual + paso
+        return if (siguiente > max) min else siguiente
+    }
+
+    private fun cambiarRendimiento() {
+        umbrales.rendimiento = ciclo(umbrales.rendimiento, 0.20, 0.40, 0.02)
+        Umbrales.configurar(umbrales)
+        guardarUmbrales()
+        refrescarPantalla()
+    }
+
+    private fun cargarUmbrales(prefs: android.content.SharedPreferences): UmbralConfig {
+        val guardado = prefs.getString("umbrales", "").orEmpty()
+        val valores = guardado.split(",").mapNotNull { it.toDoubleOrNull() }
+        return if (valores.size == 9) {
+            UmbralConfig(
+                valores[0], valores[1], valores[2], valores[3], valores[4],
+                valores[5], valores[6], valores[7], valores[8]
+            )
+        } else UmbralConfig()
+    }
+
+    private fun guardarUmbrales() {
+        try {
+            val c = umbrales
+            getPreferences(MODE_PRIVATE).edit()
+                .putString(
+                    "umbrales",
+                    listOf(
+                        c.rpmWarn, c.rpmCrit, c.coolantWarn, c.coolantCrit, c.voltWarn,
+                        c.voltCrit, c.trimWarn, c.trimCrit, c.rendimiento
+                    ).joinToString(",")
+                ).apply()
+        } catch (e: Exception) {
+            // Si falla el almacenamiento, los umbrales siguen activos en memoria.
+        }
+    }
+
+    private fun activarGps(solicitar: Boolean = false) {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            if (solicitar) {
+                requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
+                    gpsRequestCode
+                )
+            }
+            return
+        }
+        try {
+            locationManager?.removeUpdates(locationListener)
+            locationManager?.requestLocationUpdates(
+                LocationManager.GPS_PROVIDER,
+                2000L,
+                5f,
+                locationListener
+            )
+            if (solicitar) {
+                Toast.makeText(this, "GPS activado para altitud", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: SecurityException) {
+            if (solicitar) {
+                Toast.makeText(this, s("status_error", "permiso GPS"), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun asegurarPermisoBt(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(Manifest.permission.BLUETOOTH_CONNECT),
+                btRequestCode
+            )
+            return false
+        }
+        return true
+    }
+
+    private fun spinnerDispositivos(): Spinner {
+        val sp = Spinner(this)
+        val nombres = if (dispositivos.isEmpty()) {
+            listOf(s("bt_none"))
+        } else {
+            dispositivos.map { (it.name ?: "ELM327") + " · " + it.address }
+        }
+        sp.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, nombres)
+        btSpinner = sp
+        return sp
+    }
+
+    private fun dispositivoSeleccionado(): BluetoothDevice? =
+        btSpinner?.selectedItemPosition?.let { dispositivos.getOrNull(it) }
+
+    private fun actualizarDispositivos() {
+        if (!asegurarPermisoBt()) {
+            estadoConexion = s("bt_permission")
+            refrescarPantalla()
+            return
+        }
+        val lista = mutableListOf<BluetoothDevice>()
+        try {
+            BluetoothAdapter.getDefaultAdapter()?.bondedDevices?.let { lista.addAll(it) }
+        } catch (e: SecurityException) {
+            estadoConexion = s("bt_permission")
+            refrescarPantalla()
+            return
+        }
+        dispositivos = lista
+        estadoConexion = s("bt_ready") + " " + lista.size
+        refrescarPantalla()
+    }
+
+    private fun conectarAdaptador() {
+        if (!asegurarPermisoBt()) return
+        val dispositivo = dispositivoSeleccionado()
+        if (dispositivo == null) {
+            estadoConexion = s("status_no_bt")
+            refrescarPantalla()
+            return
+        }
+        estadoConexion = s("bt_testing")
+        refrescarPantalla()
+
+        Thread {
+            var temporal: BluetoothElm327Transport? = null
+            try {
+                temporal = BluetoothElm327Transport(dispositivo)
+                val id = synchronized(bloqueo) {
+                    temporal!!.open()
+                    val respuesta = temporal!!.send("ATZ")
+                        .replace('\r', ' ')
+                        .replace('\n', ' ')
+                        .trim()
+                    temporal!!.send("ATE0")
+                    temporal!!.send("ATL0")
+                    temporal!!.send("ATS0")
+                    temporal!!.send("ATH0")
+                    temporal!!.send("ATSP0")
+                    respuesta
+                }
+                if (!id.contains("ELM327", true) && !id.contains("OK", true)) {
+                    throw ObdException(id.ifBlank { "sin respuesta ATZ" })
+                }
+                synchronized(bloqueo) {
+                    transporteReal?.close()
+                    transporteReal = temporal
+                    modoReal = true
+                }
+                val nombre = try {
+                    dispositivo.name ?: "ELM327"
+                } catch (e: SecurityException) {
+                    "ELM327"
+                }
+                runOnUiThread {
+                    estadoConexion = s("bt_ok") + " " + nombre + " · " + s("status_connected")
+                    refrescarPantalla()
+                }
+            } catch (e: Exception) {
+                temporal?.close()
+                runOnUiThread {
+                    estadoConexion = s("bt_fail") + " " +
+                        (e.message ?: e::class.java.simpleName)
+                    refrescarPantalla()
+                    Toast.makeText(this, estadoConexion, Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun desconectarAdaptador() {
+        synchronized(bloqueo) {
+            transporteReal?.close()
+            transporteReal = null
+            modoReal = false
+        }
+        estadoConexion = s("status_demo2")
+        refrescarPantalla()
+    }
+
+    // ---------- Diagnóstico y operaciones sensibles ----------
+
+    private fun escanear(real: Boolean) {
+        if (real && !modoReal) {
+            estadoConexion = s("status_no_bt")
+            refrescarPantalla()
+            return
+        }
+        estadoScan = s("status_scanning")
+        refrescarPantalla()
+
+        Thread {
+            try {
+                val transporte: ObdTransport = if (real) {
+                    synchronized(bloqueo) {
+                        transporteReal ?: throw ObdException("Adaptador desconectado")
+                    }
+                } else {
+                    SimulatedTransport()
+                }
+                val informe = synchronized(bloqueo) {
+                    Elm327Protocol(transporte).fullScan(closeTransport = !real)
+                }
+                ultimoInforme = informe
+                estadoScan = s("status_scan_done")
+            } catch (e: Exception) {
+                ultimoInforme = null
+                estadoScan = s("status_error", e.message ?: e::class.java.simpleName)
+            }
+            runOnUiThread { refrescarPantalla() }
+        }.start()
+    }
+
+    private fun confirmarBorrado() {
+        AlertDialog.Builder(this)
+            .setTitle(s("clear_confirm_title"))
+            .setMessage(s("clear_confirm_msg") + "\n" + s("note_clear"))
+            .setPositiveButton(s("clear_yes")) { _, _ -> ejecutarBorrado() }
+            .setNegativeButton(s("clear_no"), null)
+            .show()
+    }
+
+    private fun ejecutarBorrado() {
+        val real = synchronized(bloqueo) { modoReal && transporteReal != null }
+        val codigos = ultimosCodigos()
+
+        Thread {
+            var resultado = "ERROR"
+            var transporteDemo: SimulatedTransport? = null
+            try {
+                val transporte: ObdTransport = if (real) {
+                    synchronized(bloqueo) {
+                        transporteReal ?: throw ObdException("Adaptador desconectado")
+                    }
+                } else {
+                    SimulatedTransport().also { transporteDemo = it }
+                }
+                resultado = synchronized(bloqueo) {
+                    val protocolo = Elm327Protocol(transporte)
+                    protocolo.initialize()
+                    if (protocolo.clearDtc()) "OK" else "SIN CONFIRMACIÓN"
+                }
+            } catch (e: Exception) {
+                resultado = e.message ?: e::class.java.simpleName
+            } finally {
+                transporteDemo?.close()
+            }
+            bitacora.registrar(s("log_clear_action"), codigos, resultado)
+            guardarBitacora()
+            runOnUiThread {
+                if (resultado == "OK") {
+                    ultimoInforme = ultimoInforme?.copy(dtcs = emptyList())
+                    estadoScan = resultado
+                } else {
+                    estadoScan = s("status_error", resultado)
+                }
+                refrescarPantalla()
+                voz.anunciar(resultado, AlertLevel.UNKNOWN)
+            }
+        }.start()
+    }
+
+    private fun ultimosCodigos(): List<String> =
+        ultimoInforme?.dtcs?.map { it.code }?.takeIf { it.isNotEmpty() }
+            ?: listOf("P0301", "P0171", "P0455")
+
+    private fun alternarBitacora() {
+        AlertDialog.Builder(this)
+            .setTitle(s("btn_log2"))
+            .setMessage(bitacora.formato())
+            .setPositiveButton(s("btn_back"), null)
+            .show()
+    }
+
+    private fun guardarBitacora() {
+        try {
+            getPreferences(MODE_PRIVATE).edit()
+                .putString("bitacora", bitacora.serializar())
+                .apply()
+        } catch (e: Exception) {
+            // La bitácora es local; si falla el almacenamiento, se mantiene en memoria.
+        }
+    }
+
+    private fun guardarGrabacion() {
+        if (registros.isEmpty()) return
+        try {
+            val dir = getExternalFilesDir("silvia") ?: return
+            val archivo = File(dir, "registro.csv")
+            archivo.writeText(
+                "origen;timestamp;resumen\n" + registros.joinToString("\n"),
+                Charsets.UTF_8
+            )
+            rutaGrabacion = archivo.absolutePath
+        } catch (e: Exception) {
+            rutaGrabacion = s("status_error", e.message ?: e::class.java.simpleName)
+        }
+    }
+
+    private fun compartirInforme() {
+        try {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "Silvia OBD2 · informe")
+                putExtra(Intent.EXTRA_TEXT, formatearInforme())
+            }
+            startActivity(Intent.createChooser(intent, s("btn_share")))
+        } catch (e: Exception) {
+            Toast.makeText(this, s("status_error", e.message ?: "sin app"), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun formatearInforme(): String {
+        val p = Profiles.SENTRA_2011
+        val sb = StringBuilder()
+        sb.append("Silvia OBD2 · ${s("screen_informe")}\n")
+        sb.append("${s("label_perfil")}: ${p.nombre}\n")
+        sb.append("${s("label_vin")}: ${ultimoInforme?.vin ?: LiveSnapshot.SIN_DATO}\n\n")
+        val informe = ultimoInforme
+        if (informe == null) {
+            sb.append(s("status_no_report")).append('\n')
+        } else {
+            sb.append(formatearReporte(informe)).append("\n\n")
+        }
+        sb.append("Bitácora:\n").append(bitacora.formato()).append('\n')
+        sb.append(s("note_ev"))
+        return sb.toString()
+    }
+
+    private fun formatearReporte(informe: DiagnosticReport): String {
+        val sb = StringBuilder()
+        informe.dtcs.forEach { sb.append("• ${it.code} · ${it.description} [${it.status}]\n") }
         val f = informe.freezeFrame
         sb.append("\nFreeze frame: ")
         if (f == null) {
-            sb.append("sin dato en esta ECU")
+            sb.append(LiveSnapshot.SIN_DATO)
         } else {
             sb.append("RPM ${f.rpm ?: "—"} · ${f.speedKph ?: "—"} km/h · ")
             sb.append("agua ${f.coolantC ?: "—"} °C · carga ${f.loadPct ?: "—"} %\n")
             sb.append("TPS ${f.tpsPct ?: "—"} % · nivel ${f.fuelPct ?: "—"} % · ${f.voltage ?: "—"} V")
         }
-
         sb.append("\n\nMode 06 · misfire: ")
         val cilindros = informe.mode06.filter { it.mid == 1 && it.tid in 1..4 }
-        if (cilindros.isEmpty()) sb.append("sin dato en esta ECU")
+        if (cilindros.isEmpty()) sb.append(LiveSnapshot.SIN_DATO)
         else cilindros.forEach { sb.append("C${it.tid}=${it.value} ") }
         return sb.toString()
+    }
+
+    // ---------- Helpers de UI ----------
+
+    private fun tv(
+        texto: String,
+        size: Float = 14f,
+        color: Int = blanco,
+        negrita: Boolean = false
+    ): TextView = TextView(this).apply {
+        this.text = texto
+        textSize = size
+        setTextColor(color)
+        if (negrita) setTypeface(typeface, Typeface.BOLD)
+    }
+
+    private fun boton(
+        texto: String,
+        onClick: () -> Unit,
+        fondoBoton: Int? = null,
+        colorTexto: Int = blanco
+    ): Button = Button(this).apply {
+        this.text = texto
+        textSize = 16f
+        isAllCaps = false
+        minHeight = 56
+        if (fondoBoton != null) {
+            setBackgroundColor(fondoBoton)
+            setTextColor(colorTexto)
+        }
+        setOnClickListener { onClick() }
     }
 
     private fun tarjeta(): LinearLayout = LinearLayout(this).apply {
@@ -542,4 +999,28 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { setMargins(0, top, 0, 0) }
+
+    private fun agregar(
+        texto: String,
+        size: Float = 14f,
+        color: Int = blanco,
+        negrita: Boolean = false,
+        top: Int = 6
+    ): TextView {
+        val vista = tv(texto, size, color, negrita)
+        contenedor.addView(vista, lp(top))
+        return vista
+    }
+
+    private fun agregarBoton(
+        texto: String,
+        onClick: () -> Unit,
+        fondoBoton: Int? = null,
+        colorTexto: Int = blanco,
+        top: Int = 8
+    ): Button {
+        val vista = boton(texto, onClick, fondoBoton, colorTexto)
+        contenedor.addView(vista, lp(top))
+        return vista
+    }
 }

@@ -6,7 +6,12 @@ import java.util.Locale
  * Mode 01 en vivo. Consulta varios PID en una sola orden ELM327 y etiqueta
  * cada valor con su origen real: OBD, CALC o GPS.
  */
-class Mode01Reader(private val transport: ObdTransport) {
+class Mode01Reader(
+    private val transport: ObdTransport,
+    private val origen: String = "SIMULADO",
+    private val altitud: String? = null,
+    private val rendimiento: Double = 0.28
+) {
 
     /** Longitud en bytes de los datos de cada PID soportado. */
     private val longitudes = mapOf(
@@ -48,7 +53,7 @@ class Mode01Reader(private val transport: ObdTransport) {
         val caudal = wordAB(v[0x5E])?.let { it * 0.01 }
 
         // Derivado: potencia estimada desde MAF, con rendimiento ajustable (28 % por defecto).
-        val potencia = maf?.times(0.84)
+        val potencia = maf?.times(0.84)?.times(rendimiento / 0.28)
         val sinDato = LiveSnapshot.SIN_DATO
 
         val metricas = listOf(
@@ -79,10 +84,10 @@ class Mode01Reader(private val transport: ObdTransport) {
             Metric("power", "Potencia (MAF)", potencia?.let { dec(it) + " kW" } ?: sinDato,
                 MetricSource.CALC, AlertLevel.UNKNOWN),
             Metric("atf", "ATF CVT", sinDato, MetricSource.OBD, AlertLevel.UNKNOWN),
-            Metric("altitud", "Altitud", sinDato, MetricSource.GPS, AlertLevel.UNKNOWN)
+            Metric("altitud", "Altitud", altitud ?: sinDato, MetricSource.GPS, AlertLevel.UNKNOWN)
         )
 
-        return LiveSnapshot("SIMULADO", metricas)
+        return LiveSnapshot(origen, metricas)
     }
 
     private fun trim(bytes: List<Int>?): Double? =
