@@ -33,7 +33,7 @@ Equivalencia funcional con Car Scanner ELM OBD2, **reimplementada con código y 
 
 **Bitácora (`Bitacora.kt`):** entradas con fecha, acción, códigos y resultado; se guarda en `SharedPreferences` y se consulta desde el botón «📒 Ver bitácora». Cubre el borrado de DTC (incluido el resultado `OK` / `SIN CONFIRMACIÓN` / error). `SafetyFeaturesTest` verifica registro, serialización y mensaje de bitácora vacía.
 
-**Voz y vibración (`VoiceAlerts.kt`, `VoiceText.kt`):** selecciona la voz `Lia` (o femenina italiana) del TTS del dispositivo; si no está, usa el idioma del sistema. Anuncia solo cuando cambia el nivel de aviso. `VoiceText.limpiar()` sustituye `⛔/⚠/✔` por palabras, convierte `°` en «grados» y **descarta emoji e iconos** antes de hablar. La vibración es distinta para crítico y preventivo; en verde no vibra.
+**Voz y vibración (`VoiceAlerts.kt`, `VoiceText.kt`):** selecciona la voz `Lia` (o cualquier voz italiana) del TTS del dispositivo; si no está, usa el idioma del sistema. Anuncia solo cuando cambia el nivel de aviso. `VoiceText.limpiar()` sustituye `⛔/⚠/✔` por palabras, convierte `°` en «grados» y **descarta emoji e iconos** antes de hablar. La vibración es distinta para crítico y preventivo; en verde no vibra.
 
 **Datos en vivo (Mode 01):** `Mode01Reader.kt` envía una sola orden con los PID `04, 05, 06, 07, 0C, 0D, 11, 2F, 42, 10, 14, 5E` y decodifica carga, refrigerante, STFT/LTFT, rpm, velocidad, TPS, nivel, voltaje, MAF, O2 y caudal. Cada métrica se etiqueta con origen **OBD / CALC / GPS**; la potencia estimada (`MAF × 0,84`, rendimiento 28 % ajustable) es `CALC`, la altitud es `GPS`. Sin respuesta → `sin dato en esta ECU`. `Umbrales` clasifica verde/amarillo/rojo/gris y `LiveSnapshot.aviso()` prioriza un fallo crítico sobre un aviso preventivo. La frecuencia se cambia en la app entre **1 y 5 Hz**.
 
@@ -124,7 +124,7 @@ Si un PID no existe en tu ECU, la app muestra **«sin dato en esta ECU»** en ve
 | **Modo técnico** | Código → causa probable → pasos → esquema genérico → recomendaciones finales |
 | **Informe para el mecánico** | **PDF** con códigos, foto del fallo, voltaje, km, capturas y pasos probados |
 | **Bitácora** | Fecha, km, operación y valor anterior de cada cambio |
-| **Lia** | Mascota lince, voces femeninas MP3, sin leer emoji |
+| **Lia** | Asistente de voz del TTS: prefiere la voz Lia, sin leer emoji |
 | **Sin anuncios ni telemetría** | ✅ Funciona sin conexión y sin servidor propio |
 | **Colores por estado** | Verde = correcto, amarillo = revisar, rojo = urgente, gris = sin estado |
 

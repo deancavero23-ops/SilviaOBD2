@@ -58,13 +58,14 @@ Incluye leer/borrar códigos con confirmación, freeze frame, Modo 06, readiness
 - Permisos declarados: Bluetooth clásico y BLE, Wi‑Fi, GPS opcional y vibración.
 - Idiomas base **es / it / en** en `app/src/main/res/values*/strings.xml`. Los colores ya no conservan el nombre `lince_*`: ahora son `silvia_*`.
 - Icono del usuario en todos los `mipmap-*` y adaptive icon para API 26+.
-- Compilación en GitHub Actions: `.github/workflows/build.yml` genera un **APK debug** como artifact. Para el APK firmado de Releases falta crear el keystore de Silvia.
+- **Repositorio:** `https://github.com/deancavero23-ops/SilviaOBD2` (rama `main`).
+- Compilación verificada en GitHub Actions: `.github/workflows/build.yml` ejecuta los **18 tests** y genera el artifact **`SilviaOBD2-demo-debug`** con `app-debug.apk`. La copia local queda en `descargas/app-debug.apk` (carpeta ignorada por Git). Para el APK firmado de Releases falta crear el keystore de Silvia.
 - **Núcleo OBD implementado en Kotlin**: inicialización ELM327, **Mode 01** (PID en vivo), **Mode 03** (DTC con catálogo local), **Mode 02** (freeze frame), **Mode 06** (contadores por cilindro), **Mode 09** (VIN) y **Mode 04** (borrado), con `ObdTransport` intercambiable.
 - `SimulatedTransport` alimenta la demo y hay **18 pruebas unitarias** (`Elm327ProtocolTest`, `Mode01ReaderTest` y `SafetyFeaturesTest`). `BluetoothElm327Transport` es el transporte Bluetooth SPP real: la app lista dispositivos vinculados, pide `BLUETOOTH_CONNECT` en Android 12+, permite probar con `ATZ` y escanear con Mode `03/02/06/09`.
 - `Mode01Reader` consulta 12 PID en una sola orden, decodifica rpm, carga, agua, trims, TPS, nivel, voltaje, MAF, O2 y caudal, y etiqueta cada valor como **OBD / CALC / GPS**. Si la ECU no responde, muestra `sin dato en esta ECU`.
 - El informe muestra el **VIN** (Mode 09 PID 02) y el perfil **`MR20DE provisional · 2.0 16V`**; el código exacto se coteja con la ECU al conectar tu ELM327 Bluetooth.
 - Autoactualización de **1 a 5 Hz** (botón de frecuencia) con umbrales verde/amarillo/rojo/gris por métrica y aviso de prioridad crítica sobre prevención.
-- **Voz Lia + vibración** (`VoiceAlerts.kt`): prefiere la voz `Lia` / femenina italiana del TTS del dispositivo, avisa solo cuando cambia el nivel y **nunca lee emoji ni iconos** (`VoiceText.limpiar`). Vibración distinta para crítico, preventivo y silencio en verde.
+- **Voz Lia + vibración** (`VoiceAlerts.kt`): prefiere la voz `Lia` (o cualquier voz italiana) del TTS del dispositivo, avisa solo cuando cambia el nivel y **nunca lee emoji ni iconos** (`VoiceText.limpiar`). Vibración distinta para crítico, preventivo y silencio en verde.
 - **Bitácora persistente** (`Bitacora.kt`): el borrado de DTC exige un diálogo de confirmación, se ejecuta en segundo plano y queda registrado (fecha, códigos y resultado) en `SharedPreferences`; se consulta con el botón «📒 Ver bitácora».
 - La UI incluye «Diagnóstico completo (simulado)»: conecta → 03 → 02 → 06 → 09 y muestra el informe. Nada se presenta como dato real.
 - Estado real: falta validar en coche, crear el keystore para el release firmado y probar la voz en un dispositivo con TTS italiano instalado.
