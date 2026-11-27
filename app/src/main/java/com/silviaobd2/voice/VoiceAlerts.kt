@@ -5,7 +5,6 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.speech.tts.TextToSpeech
-import android.speech.tts.Voice
 import com.silviaobd2.obd.AlertLevel
 import java.util.Locale
 
@@ -22,10 +21,8 @@ class VoiceAlerts(private val context: Context) : TextToSpeech.OnInitListener {
 
         val voces = engine.voices.orEmpty()
         val lia = voces.firstOrNull { it.name.contains("Lia", ignoreCase = true) }
-        val femeninaItaliana = voces.firstOrNull {
-            it.locale.language == "it" && it.gender == Voice.Gender.FEMALE
-        }
-        val elegida: Voice? = lia ?: femeninaItaliana
+        val italiana = voces.firstOrNull { it.locale.language == "it" }
+        val elegida = lia ?: italiana
         if (elegida != null) engine.voice = elegida
         else engine.language = Locale.getDefault()
         listo = true
