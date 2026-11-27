@@ -15,7 +15,7 @@
     <string name="diag_error">Scan error:</string>
     <string name="diag_result_title">Diagnostic report</string>
     <string name="bt_title">Bluetooth adapter</string>
-    <string name="bt_hint">ELM327 Bluetooth (BLT) · paired devices. SPP connection.</string>
+    <string name="bt_hint">Pair the OBD2 adapter in Android settings. This list only shows already bonded or nearby devices.</string>
     <string name="bt_status_idle">No adapter selected</string>
     <string name="bt_refresh">↻ Refresh list</string>
     <string name="bt_test">▶ Test adapter (ATZ)</string>
@@ -135,4 +135,23 @@ Manual assistant: follow the manufacturer firing order.</string>
     <string name="tech_recomendacion">Recommendation: do not clear until the cause is fixed; record in the log.</string>
     <string name="informe_titulo">Silvia OBD2 · %1$s</string>
     <string name="informe_bitacora">Log:</string>
+    <string name="bt_scanning">Scanning for devices…</string>
+    <string name="bt_disabled">Bluetooth disabled</string>
+    <string name="dash_speed_unit">KM/H</string>
+    <string name="dash_gear">Gear</string>
+    <string name="dash_bar_rpm">RPM</string>
+    <string name="dash_bar_fuel">Fuel</string>
+    <string name="dash_bar_temp">Temperature</string>
+    <string name="btn_tiempo_real">View real-time data</string>
+    <string name="btn_ver_17">View all 17 screens</string>
+    <string name="dash_status_real">Connected · ELM327</string>
+    <string name="dash_status_demo">Demo mode · illustrative data</string>
+    <string name="dash_profile_line">Nissan Sentra 2011 · provisional MR20DE · CVT JF011E</string>
+    <string name="bt_find">↻ Scan for devices</string>
+    <string name="label_agua">Coolant</string>
+    <string name="label_volt">Voltage</string>
+    <string name="bt_type_spp">SPP · OBD2 compatible</string>
+    <string name="bt_type_audio">Audio · not OBD2</string>
+    <string name="bt_type_unknown">SPP unconfirmed</string>
+    <string name="bt_no_spp">That device is audio: it does not understand ELM327 commands. Pair the OBD2 adapter in Android settings.</string>
 </resources>

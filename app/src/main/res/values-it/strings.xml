@@ -15,7 +15,7 @@
     <string name="diag_error">Errore nella diagnosi:</string>
     <string name="diag_result_title">Rapporto di diagnosi</string>
     <string name="bt_title">Adattatore Bluetooth</string>
-    <string name="bt_hint">ELM327 Bluetooth (BLT) · dispositivi associati. Connessione SPP.</string>
+    <string name="bt_hint">L’adattatore OBD2 va associato nelle impostazioni Android. Qui sono elencati solo i dispositivi già associati o vicini.</string>
     <string name="bt_status_idle">Nessun adattatore selezionato</string>
     <string name="bt_refresh">↻ Aggiorna elenco</string>
     <string name="bt_test">▶ Prova adattatore (ATZ)</string>
@@ -135,4 +135,23 @@ Procedura manuale: seguire l’ordine di accensione del costruttore.</string>
     <string name="tech_recomendacion">Raccomandazione: non cancellare prima di correggere la causa; registrare nel log.</string>
     <string name="informe_titulo">Silvia OBD2 · %1$s</string>
     <string name="informe_bitacora">Registro:</string>
+    <string name="bt_scanning">Ricerca dispositivi…</string>
+    <string name="bt_disabled">Bluetooth disattivato</string>
+    <string name="dash_speed_unit">KM/H</string>
+    <string name="dash_gear">Marcia</string>
+    <string name="dash_bar_rpm">RPM</string>
+    <string name="dash_bar_fuel">Carburante</string>
+    <string name="dash_bar_temp">Temperatura</string>
+    <string name="btn_tiempo_real">Vedi dati in tempo reale</string>
+    <string name="btn_ver_17">Vedi le 17 schermate</string>
+    <string name="dash_status_real">Connesso · ELM327</string>
+    <string name="dash_status_demo">Modalità demo · dati illustrativi</string>
+    <string name="dash_profile_line">Nissan Sentra 2011 · MR20DE provvisorio · CVT JF011E</string>
+    <string name="bt_find">↻ Cerca dispositivi</string>
+    <string name="label_agua">Acqua</string>
+    <string name="label_volt">Tensione</string>
+    <string name="bt_type_spp">SPP · compatibile OBD2</string>
+    <string name="bt_type_audio">Audio · non è OBD2</string>
+    <string name="bt_type_unknown">SPP non confermato</string>
+    <string name="bt_no_spp">Quel dispositivo è audio: non capisce i comandi ELM327. Associa l’adattatore OBD2 nelle impostazioni Android.</string>
 </resources>

@@ -4,9 +4,12 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
@@ -17,9 +20,11 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelUuid
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.HorizontalScrollView
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -42,13 +47,18 @@ import com.silviaobd2.obd.Umbrales
 import com.silviaobd2.voice.VoiceAlerts
 import java.io.File
 import java.util.Locale
+import java.util.UUID
 
 /**
- * Silvia OBD2 v0.2: navegación completa (17 pantallas + menú), datos en vivo por
+ * Silvia OBD2 v0.2.1: navegación completa (17 pantallas + menú), datos en vivo por
  * Bluetooth SPP cuando el adaptador está conectado y demodata cuando no lo está.
  * Toda operación sensible pasa por try/catch y queda registrada en bitácora.
  */
 class MainActivity : Activity() {
+
+    companion object {
+        private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private val bloqueo = Any()
@@ -60,6 +70,58 @@ class MainActivity : Activity() {
     private var transporteReal: BluetoothElm327Transport? = null
     private var dispositivos: List<BluetoothDevice> = emptyList()
     private var btSpinner: Spinner? = null
+    private var escaneandoBt = false
+    private val dispositivosVistos = LinkedHashMap<String, BluetoothDevice>()
+    private val sppUuids = mutableMapOf<String, Boolean>()
+    private val uuidConsultados = mutableSetOf<String>()
+
+    private val receptorBt = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                BluetoothDevice.ACTION_FOUND -> {
+                    val encontrado: BluetoothDevice? =
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            intent.getParcelableExtra(
+                                BluetoothDevice.EXTRA_DEVICE,
+                                BluetoothDevice::class.java
+                            )
+                        } else {
+                            @Suppress("DEPRECATION")
+                            intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                        }
+                    if (encontrado != null && !dispositivosVistos.containsKey(encontrado.address)) {
+                        dispositivosVistos[encontrado.address] = encontrado
+                        sincronizarLista(s("bt_ready"))
+                    }
+                    if (encontrado != null) consultarUuids(encontrado)
+                }
+                BluetoothDevice.ACTION_UUID -> {
+                    val encontrado: BluetoothDevice? =
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            intent.getParcelableExtra(
+                                BluetoothDevice.EXTRA_DEVICE,
+                                BluetoothDevice::class.java
+                            )
+                        } else {
+                            @Suppress("DEPRECATION")
+                            intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                        }
+                    if (encontrado != null) {
+                        @Suppress("DEPRECATION")
+                        val uuids = intent.getParcelableArrayExtra(BluetoothDevice.EXTRA_UUID)
+                        sppUuids[encontrado.address] = uuids?.any {
+                            (it as? ParcelUuid)?.uuid == SPP_UUID
+                        } == true
+                        sincronizarLista(s("bt_ready"))
+                    }
+                }
+                BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
+                    escaneandoBt = false
+                    sincronizarLista(s("bt_ready"))
+                }
+            }
+        }
+    }
 
     private var estadoConexion = ""
     private var estadoScan = ""
@@ -180,14 +242,64 @@ class MainActivity : Activity() {
             "informe" to "▤ " + s("screen_informe")
         )
         navItems.forEach { (id, texto) ->
-            nav.addView(boton(texto, { mostrarPantalla(id) }))
+            nav.addView(
+                boton(
+                    texto,
+                    { mostrarPantalla(id) },
+                    if (id == "menu") verde else null,
+                    if (id == "menu") fondo else blanco
+                )
+            )
         }
-        root.addView(nav, lp(18))
+        val navScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = true
+            addView(
+                nav,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        root.addView(
+            navScroll,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 18, 0, 0) }
+        )
 
         setContentView(scroll)
         mostrarPantalla("tablero")
-        actualizarDispositivos()
         handler.post(tick)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filtro = IntentFilter().apply {
+            addAction(BluetoothDevice.ACTION_FOUND)
+            addAction(BluetoothDevice.ACTION_UUID)
+            addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(receptorBt, filtro, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(receptorBt, filtro)
+            }
+        } catch (e: Exception) {
+            // Si el receptor ya estaba registrado, se reutiliza el existente.
+        }
+        actualizarDispositivos()
+    }
+
+    override fun onStop() {
+        try {
+            unregisterReceiver(receptorBt)
+        } catch (e: Exception) {
+            // El receptor pudo desregistrarse antes o no estar registrado.
+        }
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -201,6 +313,11 @@ class MainActivity : Activity() {
             transporteReal?.close()
             transporteReal = null
         }
+        try {
+            BluetoothAdapter.getDefaultAdapter()?.cancelDiscovery()
+        } catch (e: Exception) {
+            // El adaptador pudo desactivarse antes de cerrar la actividad.
+        }
         voz.cerrar()
         super.onDestroy()
     }
@@ -212,7 +329,9 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == btRequestCode) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (grantResults.isNotEmpty() &&
+                grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+            ) {
                 actualizarDispositivos()
             } else {
                 estadoConexion = s("bt_permission")
@@ -288,23 +407,84 @@ class MainActivity : Activity() {
     }
 
     private fun pantallaTablero() {
-        val rpm = agregar(s("dash_rpm"), 34f, verde, true, 12)
-        val vel = agregar(s("dash_speed_zero"), 28f, blanco, true, 4)
-        val detalle = agregar("", 13f, gris, top = 10)
+        val card = tarjeta()
+
+        val vel = tv(s("dash_speed_zero"), 52f, verde, true).apply { gravity = Gravity.CENTER }
+        card.addView(vel, lp(0))
+        val unidad = tv(s("dash_speed_unit"), 12f, gris, true).apply { gravity = Gravity.CENTER }
+        card.addView(unidad, lp(0))
+
+        val mini = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun miniItem(label: String): TextView {
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(6, 2, 6, 2)
+            }
+            col.addView(tv(label, 10f, gris))
+            val vista = tv(LiveSnapshot.SIN_DATO, 15f, blanco, true)
+            col.addView(vista, lp(2))
+            mini.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            return vista
+        }
+        val rpm = miniItem(s("dash_bar_rpm"))
+        val marcha = miniItem(s("dash_gear"))
+        val agua = miniItem(s("label_agua"))
+        val voltaje = miniItem(s("label_volt"))
+        card.addView(mini, lp(12))
+
+        fun barra(label: String): TextView {
+            val fila = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            fila.addView(tv(label, 11f, gris))
+            val vista = tv("", 14f, verde, true)
+            vista.typeface = Typeface.MONOSPACE
+            fila.addView(vista, lp(2))
+            card.addView(fila, lp(10))
+            return vista
+        }
+        val barraRpm = barra(s("dash_bar_rpm"))
+        val barraComb = barra(s("dash_bar_fuel"))
+        val barraTemp = barra(s("dash_bar_temp"))
+
+        val estado = tv(
+            if (modoReal) s("dash_status_real") else s("dash_status_demo"),
+            12f,
+            if (modoReal) verde else amarillo
+        )
+        card.addView(estado, lp(12))
+        card.addView(tv(s("dash_profile_line"), 10f, gris), lp(4))
+        val detalle = tv("", 11f, gris)
+        card.addView(detalle, lp(6))
+        contenedor.addView(card, lp(12))
 
         actualizador = { snap ->
-            val mapa = snap.metrics.associateBy { it.id }
-            val rpmValor = mapa["rpm"]?.value ?: LiveSnapshot.SIN_DATO
-            val velValor = mapa["speed"]?.value ?: LiveSnapshot.SIN_DATO
-            rpm.text = rpmValor
-            vel.text = velValor
-            val color =colorPorNivel(snap)
+            val color = colorPorNivel(snap)
+            val velValor = snap.metrics.firstOrNull { it.id == "speed" }?.value
+                ?: LiveSnapshot.SIN_DATO
+            vel.text = if (velValor == LiveSnapshot.SIN_DATO) {
+                "—"
+            } else {
+                velValor.substringBefore(" ").replace(".", "")
+            }
+            vel.setTextColor(color)
+            rpm.text = snap.metrics.firstOrNull { it.id == "rpm" }?.value ?: LiveSnapshot.SIN_DATO
             rpm.setTextColor(color)
+            marcha.text = "D"
+            agua.text = snap.metrics.firstOrNull { it.id == "coolant" }?.value
+                ?: LiveSnapshot.SIN_DATO
+            agua.setTextColor(color)
+            voltaje.text = snap.metrics.firstOrNull { it.id == "voltage" }?.value
+                ?: LiveSnapshot.SIN_DATO
+            voltaje.setTextColor(color)
+            dibujarBarra(barraRpm, numero("rpm", snap), 0.0, 7000.0, color)
+            dibujarBarra(barraComb, numero("fuel", snap), 0.0, 100.0, verde)
+            dibujarBarra(barraTemp, numero("coolant", snap), 40.0, 120.0, amarillo)
+            estado.text = if (modoReal) s("dash_status_real") else s("dash_status_demo")
             detalle.text = "${snap.origin}\n${snap.resumen()}"
         }
 
-        agregar(if (modoReal) s("note_real") else s("note_demo"), 12f, gris, top = 12)
-        agregarBoton(s("btn_connect"), { conectarAdaptador() }, verde, fondo, 12)
+        agregarBoton(s("btn_tiempo_real"), { mostrarPantalla("tiempo") }, verde, fondo, 12)
+        agregarBoton(s("btn_ver_17"), { mostrarPantalla("menu") }, top = 8)
+        agregarBoton(s("btn_connect"), { conectarAdaptador() }, top = 8)
         agregarBoton(s("btn_disconnect"), { desconectarAdaptador() }, gris, blanco, 8)
         agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 8)
         agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
@@ -401,7 +581,8 @@ class MainActivity : Activity() {
     private fun pantallaConfig() {
         agregar(s("bt_hint"), 13f, gris, top = 12)
         contenedor.addView(spinnerDispositivos(), lp(10))
-        agregarBoton(s("bt_refresh"), { actualizarDispositivos() }, top = 8)
+        agregarBoton(s("bt_find"), { actualizarDispositivos(true) }, verde, fondo, 8)
+        agregarBoton(s("bt_refresh"), { actualizarDispositivos(false) }, gris, blanco, 8)
         agregarBoton(s("btn_connect"), { conectarAdaptador() }, verde, fondo, 8)
         agregarBoton(s("btn_disconnect"), { desconectarAdaptador() }, gris, blanco, 8)
         agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 8)
@@ -529,6 +710,27 @@ class MainActivity : Activity() {
         AlertLevel.WARN -> amarillo
         AlertLevel.OK -> verde
         AlertLevel.UNKNOWN -> gris
+    }
+
+    private fun numero(id: String, snap: LiveSnapshot): Double? {
+        val texto = snap.metrics.firstOrNull { it.id == id }?.value ?: return null
+        if (texto == LiveSnapshot.SIN_DATO) return null
+        val limpio = texto.replace(".", "").replace(',', '.')
+        return Regex("[0-9]+(?:\\.[0-9]+)?").find(limpio)?.value?.toDoubleOrNull()
+    }
+
+    private fun dibujarBarra(vista: TextView, valor: Double?, min: Double, max: Double, color: Int) {
+        val llenos = if (valor == null) {
+            -1
+        } else {
+            (((valor - min) / (max - min)) * 10).toInt().coerceIn(0, 10)
+        }
+        vista.text = if (llenos < 0) {
+            "▱".repeat(10)
+        } else {
+            "▰".repeat(llenos) + "▱".repeat(10 - llenos)
+        }
+        vista.setTextColor(color)
     }
 
     private fun leerYMostrar() {
@@ -677,16 +879,56 @@ class MainActivity : Activity() {
     }
 
     private fun asegurarPermisoBt(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(
-                arrayOf(Manifest.permission.BLUETOOTH_CONNECT),
-                btRequestCode
-            )
-            return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val faltan = mutableListOf<String>()
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                faltan.add(Manifest.permission.BLUETOOTH_CONNECT)
+            }
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                faltan.add(Manifest.permission.BLUETOOTH_SCAN)
+            }
+            if (faltan.isNotEmpty()) {
+                requestPermissions(faltan.toTypedArray(), btRequestCode)
+                return false
+            }
         }
         return true
+    }
+
+    private fun nombreDispositivo(dispositivo: BluetoothDevice): String = try {
+        dispositivo.name ?: "ELM327"
+    } catch (e: SecurityException) {
+        "ELM327"
+    }
+
+    private fun esSpp(dispositivo: BluetoothDevice): Boolean =
+        sppUuids[dispositivo.address] == true
+
+    private fun esAudio(dispositivo: BluetoothDevice): Boolean =
+        dispositivo.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO
+
+    private fun tipoDispositivo(dispositivo: BluetoothDevice): String = when {
+        esSpp(dispositivo) -> s("bt_type_spp")
+        esAudio(dispositivo) -> s("bt_type_audio")
+        else -> s("bt_type_unknown")
+    }
+
+    private fun consultarUuids(dispositivo: BluetoothDevice) {
+        if (!uuidConsultados.add(dispositivo.address)) return
+        try {
+            val cached = dispositivo.uuids
+            if (cached != null && cached.any { it.uuid == SPP_UUID }) {
+                sppUuids[dispositivo.address] = true
+            } else {
+                dispositivo.fetchUuidsWithSdp()
+            }
+        } catch (e: Exception) {
+            // Sin UUIDs no se descarta el dispositivo: la prueba ATZ decidirá.
+        }
     }
 
     private fun spinnerDispositivos(): Spinner {
@@ -694,7 +936,9 @@ class MainActivity : Activity() {
         val nombres = if (dispositivos.isEmpty()) {
             listOf(s("bt_none"))
         } else {
-            dispositivos.map { (it.name ?: "ELM327") + " · " + it.address }
+            dispositivos.map {
+                nombreDispositivo(it) + " · " + it.address + " · " + tipoDispositivo(it)
+            }
         }
         sp.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, nombres)
         btSpinner = sp
@@ -704,23 +948,60 @@ class MainActivity : Activity() {
     private fun dispositivoSeleccionado(): BluetoothDevice? =
         btSpinner?.selectedItemPosition?.let { dispositivos.getOrNull(it) }
 
-    private fun actualizarDispositivos() {
+    private fun sincronizarLista(etiqueta: String) {
+        dispositivos = dispositivosVistos.values.sortedWith(
+            compareBy<BluetoothDevice> {
+                when {
+                    esSpp(it) -> 0
+                    esAudio(it) -> 2
+                    else -> 1
+                }
+            }.thenBy { nombreDispositivo(it) }
+        )
+        estadoConexion = etiqueta + " " + dispositivos.size
+        refrescarPantalla()
+    }
+
+    private fun iniciarBusquedaBt(adapter: BluetoothAdapter) {
+        if (escaneandoBt) return
+        try {
+            if (adapter.isDiscovering) adapter.cancelDiscovery()
+            escaneandoBt = adapter.startDiscovery()
+            if (escaneandoBt) {
+                estadoConexion = s("bt_scanning") + " " + dispositivos.size
+                refrescarPantalla()
+            }
+        } catch (e: SecurityException) {
+            estadoConexion = s("bt_permission")
+            refrescarPantalla()
+        }
+    }
+
+    private fun actualizarDispositivos(buscar: Boolean = true) {
         if (!asegurarPermisoBt()) {
             estadoConexion = s("bt_permission")
             refrescarPantalla()
             return
         }
-        val lista = mutableListOf<BluetoothDevice>()
+        val adapter = BluetoothAdapter.getDefaultAdapter()
+        if (adapter == null || !adapter.isEnabled) {
+            estadoConexion = s("bt_disabled")
+            refrescarPantalla()
+            return
+        }
+        dispositivosVistos.clear()
         try {
-            BluetoothAdapter.getDefaultAdapter()?.bondedDevices?.let { lista.addAll(it) }
+            adapter.bondedDevices.forEach {
+                dispositivosVistos[it.address] = it
+                consultarUuids(it)
+            }
         } catch (e: SecurityException) {
             estadoConexion = s("bt_permission")
             refrescarPantalla()
             return
         }
-        dispositivos = lista
-        estadoConexion = s("bt_ready") + " " + lista.size
-        refrescarPantalla()
+        sincronizarLista(s("bt_ready"))
+        if (buscar) iniciarBusquedaBt(adapter)
     }
 
     private fun conectarAdaptador() {
@@ -728,6 +1009,11 @@ class MainActivity : Activity() {
         val dispositivo = dispositivoSeleccionado()
         if (dispositivo == null) {
             estadoConexion = s("status_no_bt")
+            refrescarPantalla()
+            return
+        }
+        if (esAudio(dispositivo)) {
+            estadoConexion = s("bt_no_spp")
             refrescarPantalla()
             return
         }
@@ -759,11 +1045,7 @@ class MainActivity : Activity() {
                     transporteReal = temporal
                     modoReal = true
                 }
-                val nombre = try {
-                    dispositivo.name ?: "ELM327"
-                } catch (e: SecurityException) {
-                    "ELM327"
-                }
+                val nombre = nombreDispositivo(dispositivo)
                 runOnUiThread {
                     estadoConexion = s("bt_ok") + " " + nombre + " · " + s("status_connected")
                     refrescarPantalla()
