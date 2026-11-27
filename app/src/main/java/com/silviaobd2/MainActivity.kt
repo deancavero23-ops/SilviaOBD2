@@ -71,6 +71,7 @@ class MainActivity : Activity() {
     private var dispositivos: List<BluetoothDevice> = emptyList()
     private var btSpinner: Spinner? = null
     private var escaneandoBt = false
+    @Volatile private var conectando = false
     private val dispositivosVistos = LinkedHashMap<String, BluetoothDevice>()
     private val sppUuids = mutableMapOf<String, Boolean>()
     private val uuidConsultados = mutableSetOf<String>()
@@ -734,6 +735,7 @@ class MainActivity : Activity() {
     }
 
     private fun leerYMostrar() {
+        if (conectando) return
         val snap = try {
             synchronized(bloqueo) {
                 val transporte = if (modoReal && transporteReal?.isConnected == true) {
@@ -1005,6 +1007,7 @@ class MainActivity : Activity() {
     }
 
     private fun conectarAdaptador() {
+        if (conectando) return
         if (!asegurarPermisoBt()) return
         val dispositivo = dispositivoSeleccionado()
         if (dispositivo == null) {
@@ -1017,6 +1020,7 @@ class MainActivity : Activity() {
             refrescarPantalla()
             return
         }
+        conectando = true
         estadoConexion = s("bt_testing")
         refrescarPantalla()
 
@@ -1024,22 +1028,19 @@ class MainActivity : Activity() {
             var temporal: BluetoothElm327Transport? = null
             try {
                 temporal = BluetoothElm327Transport(dispositivo)
-                val id = synchronized(bloqueo) {
-                    temporal!!.open()
-                    val respuesta = temporal!!.send("ATZ")
-                        .replace('\r', ' ')
-                        .replace('\n', ' ')
-                        .trim()
-                    temporal!!.send("ATE0")
-                    temporal!!.send("ATL0")
-                    temporal!!.send("ATS0")
-                    temporal!!.send("ATH0")
-                    temporal!!.send("ATSP0")
-                    respuesta
-                }
+                temporal!!.open()
+                val id = temporal!!.send("ATZ")
+                    .replace('\r', ' ')
+                    .replace('\n', ' ')
+                    .trim()
                 if (!id.contains("ELM327", true) && !id.contains("OK", true)) {
                     throw ObdException(id.ifBlank { "sin respuesta ATZ" })
                 }
+                temporal!!.send("ATE0", 3000L)
+                temporal!!.send("ATL0", 3000L)
+                temporal!!.send("ATS0", 3000L)
+                temporal!!.send("ATH0", 3000L)
+                temporal!!.send("ATSP0", 3000L)
                 synchronized(bloqueo) {
                     transporteReal?.close()
                     transporteReal = temporal
@@ -1058,6 +1059,8 @@ class MainActivity : Activity() {
                     refrescarPantalla()
                     Toast.makeText(this, estadoConexion, Toast.LENGTH_LONG).show()
                 }
+            } finally {
+                conectando = false
             }
         }.start()
     }

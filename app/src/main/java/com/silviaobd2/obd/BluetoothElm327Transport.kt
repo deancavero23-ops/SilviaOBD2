@@ -47,7 +47,10 @@ class BluetoothElm327Transport(private val device: BluetoothDevice) : ObdTranspo
         }
     }
 
-    override fun send(command: String): String {
+    override fun send(command: String): String = send(command, 8000L)
+
+    /** Envía un comando con un timeout explícito; el handshake usa uno más corto. */
+    fun send(command: String, timeoutMs: Long): String {
         val out = output ?: throw ObdException("Adaptador no conectado")
         val inp = input ?: throw ObdException("Adaptador no conectado")
 
@@ -56,7 +59,7 @@ class BluetoothElm327Transport(private val device: BluetoothDevice) : ObdTranspo
 
         val buffer = ByteArray(2048)
         val respuesta = StringBuilder()
-        val limite = System.currentTimeMillis() + 8000
+        val limite = System.currentTimeMillis() + timeoutMs
 
         while (System.currentTimeMillis() < limite) {
             if (inp.available() > 0) {

@@ -63,8 +63,8 @@ jobs:
         run: |
           gradle :app:assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/SilviaOBD2-0.2.1.apk
-          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.2.1.apk
+             app/build/outputs/apk/release/SilviaOBD2-0.2.2.apk
+          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.2.2.apk
 
       - name: Verificar firma APK
         run: |
@@ -76,18 +76,21 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: SilviaOBD2-v0.2.1-firmada
-          path: app/build/outputs/apk/release/SilviaOBD2-0.2.1.apk
+          name: SilviaOBD2-v0.2.2-firmada
+          path: app/build/outputs/apk/release/SilviaOBD2-0.2.2.apk
 
       - name: Publicar en GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.1
-          name: Silvia OBD2 v0.2.1 (firmada)
+          tag_name: v0.2.2
+          name: Silvia OBD2 v0.2.2 (firmada)
           body: |
             APK firmada con el keystore de Silvia OBD2.
 
             Correcciones de esta versión:
+            - Corregido el bloqueo de la interfaz al probar ATZ: el handshake ya no mantiene el cerrojo compartido con la lectura en vivo.
+            - Los comandos de inicialización usan timeout corto (3 s); ATZ conserva 8 s.
+            - "Sin dispositivos vinculados" indica Empareja el ELM327 BLT en Android: la app no empareja, Android sí.
             - Búsqueda Bluetooth de dispositivos cercanos, además de los ya vinculados.
             - Permisos BLUETOOTH_CONNECT + BLUETOOTH_SCAN solicitados correctamente.
             - Los dispositivos de audio (auriculares/car-kit) se marcan como "Audio · no es OBD2" y se rechazan al conectar.
@@ -96,5 +99,5 @@ jobs:
 
             Incluye 17 pantallas + menú, datos en vivo por Bluetooth SPP, ELM327 Mode 01/02/03/04/06/09,
             voz Lia, vibración, umbrales configurables, altitud GPS, grabación CSV y bitácora.
-            Instalar sobre v0.1 o v0.2: conserva la firma, se actualiza como una app normal.
-          files: app/build/outputs/apk/release/SilviaOBD2-0.2.1.apk
+            Instalar sobre v0.1, v0.2 o v0.2.1: conserva la firma, se actualiza como una app normal.
+          files: app/build/outputs/apk/release/SilviaOBD2-0.2.2.apk
