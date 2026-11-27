@@ -401,7 +401,7 @@ class MainActivity : Activity() {
     private fun pantallaConfig() {
         agregar(s("bt_hint"), 13f, gris, top = 12)
         contenedor.addView(spinnerDispositivos(), lp(10))
-        agregarBoton(s("btn_refresh"), { actualizarDispositivos() }, top = 8)
+        agregarBoton(s("bt_refresh"), { actualizarDispositivos() }, top = 8)
         agregarBoton(s("btn_connect"), { conectarAdaptador() }, verde, fondo, 8)
         agregarBoton(s("btn_disconnect"), { desconectarAdaptador() }, gris, blanco, 8)
         agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 8)
