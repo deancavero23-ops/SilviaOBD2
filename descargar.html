@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Silvia OBD2 · descarga demo firmada</title>
+  <style>
+    :root {
+      --fondo: #0B0B0C;
+      --panel: #141518;
+      --verde: #39FF14;
+      --amarillo: #FFD400;
+      --rojo: #FF2D2D;
+      --gris: #9AA0A6;
+      --blanco: #FFFFFF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--blanco);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+    }
+    main { width: min(560px, 100%); }
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(24px, 5vw, 34px);
+      color: var(--verde);
+      line-height: 1.15;
+    }
+    .sub { color: var(--gris); margin: 0 0 22px; font-size: 15px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid #2a2c31;
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .qr-wrap {
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+    }
+    img { width: min(320px, 100%); height: auto; display: block; }
+    .hint { text-align: center; color: var(--gris); margin: 14px 0 0; font-size: 14px; }
+    a.boton {
+      display: block;
+      text-align: center;
+      background: var(--verde);
+      color: var(--fondo);
+      font-weight: 800;
+      font-size: 17px;
+      text-decoration: none;
+      padding: 15px 18px;
+      border-radius: 14px;
+      margin: 18px 0 6px;
+    }
+    ol { padding-left: 22px; margin: 10px 0 0; line-height: 1.6; }
+    li + li { margin-top: 6px; }
+    code {
+      display: block;
+      word-break: break-all;
+      background: var(--fondo);
+      border: 1px solid #2a2c31;
+      border-radius: 10px;
+      padding: 10px;
+      color: var(--amarillo);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    .aviso { color: var(--amarillo); font-size: 13px; margin: 12px 0 0; }
+    .pie { color: var(--gris); font-size: 12px; text-align: center; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Silvia OBD2</h1>
+    <p class="sub">Diagnóstico OBD2 universal · no afiliado a Nissan · demo v0.1 firmada</p>
+
+    <section class="card">
+      <div class="qr-wrap">
+        <img src="assets/qr-descarga-demo-v0.1.png" alt="QR de descarga de Silvia OBD2">
+      </div>
+      <p class="hint">Escanea con la cámara de tu Android o toca el botón.</p>
+      <a class="boton" href="https://github.com/deancavero23-ops/SilviaOBD2/releases/download/demo-v0.1/SilviaOBD2-0.1.0-demo.apk">Descargar APK firmada</a>
+    </section>
+
+    <section class="card">
+      <strong>Instalación en el celular</strong>
+      <ol>
+        <li>Descarga el archivo <code>SilviaOBD2-0.1.0-demo.apk</code>.</li>
+        <li>Si Chrome/ el navegador pide permiso, activa «Instalar aplicaciones desconocidas» solo para ese navegador.</li>
+        <li>Abre el APK y confirma la instalación.</li>
+        <li>Abre Silvia OBD2, vincula tu adaptador <strong>ELM327 Bluetooth (BLT)</strong> en Android y elige «Elegir adaptador».</li>
+      </ol>
+      <p class="aviso">Es una versión de demostración: aún falta validarla en el coche con tu ELM327.</p>
+    </section>
+
+    <section class="card">
+      <strong>Verificación</strong>
+      <code>8F89FF6648F63B8D15392587E147C66D28BBE2FA0FBC62474A5062255A2EC56A</code>
+      <p class="pie">Firma v2 · RSA 2048 · CN=Silvia OBD2</p>
+    </section>
+  </main>
+</body>
+</html>
