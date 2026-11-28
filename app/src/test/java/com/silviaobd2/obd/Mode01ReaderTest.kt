@@ -140,7 +140,12 @@ class Mode01ReaderTest {
                 simulado.close()
             }
         }
-        val pidInfo = PidInfo("BE1FA813", listOf(0x04, 0x05, 0x0D, 0x0F, 0x11, 0x42))
+        val pidInfo = PidInfo(
+            mascara01 = "BE1FA813",
+            soportados = listOf(0x04, 0x05, 0x0D, 0x0F, 0x11, 0x42),
+            detalle = "04,05,0D,0F,11,42",
+            refrigeranteSoportado = true
+        )
         val snap = Mode01Reader(transporte, pidInfo = pidInfo).readLive()
         assertEquals(listOf("0104", "0105", "010D", "010F", "0111", "0142"), transporte.comandos)
         assertEquals("50 °C", valor(snap, "pid_0F"))
