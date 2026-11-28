@@ -39,7 +39,7 @@ class Mode01ReaderTest {
     }
 
     @Test
-    fun mode01EnviaOrdenesCortasCompatiblesConBle() {
+    fun mode01ConsultaCadaPidPorSeparado() {
         val transporte = object : ObdTransport {
             override var isConnected: Boolean = false
             val comandos = mutableListOf<String>()
@@ -60,9 +60,14 @@ class Mode01ReaderTest {
                 simulado.close()
             }
         }
-        Mode01Reader(transporte).readLive()
-        assertTrue(transporte.comandos.size > 1)
-        assertTrue(transporte.comandos.all { it.length <= 20 })
+        val snap = Mode01Reader(transporte).readLive()
+        assertTrue(transporte.comandos.size > 10)
+        assertTrue(transporte.comandos.all { it.length == 4 })
+        assertTrue(transporte.comandos.contains("010C"))
+        assertTrue(transporte.comandos.contains("015C"))
+        assertTrue(transporte.comandos.contains("01A6"))
+        assertEquals("86 °C", valor(snap, "aceite"))
+        assertEquals("71996,0 km", valor(snap, "odometro"))
     }
 
     @Test

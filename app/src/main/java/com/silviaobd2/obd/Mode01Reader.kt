@@ -3,8 +3,8 @@ package com.silviaobd2.obd
 import java.util.Locale
 
 /**
- * Mode 01 en vivo. Consulta varios PID en una sola orden ELM327 y etiqueta
- * cada valor con su origen real: OBD, CALC o GPS.
+ * Mode 01 en vivo. Consulta cada PID por separado (compatible con BLE y clones)
+ * y etiqueta cada valor con su origen real: OBD, CALC o GPS.
  */
 class Mode01Reader(
     private val transport: ObdTransport,
@@ -26,7 +26,9 @@ class Mode01Reader(
         0x42 to 2,  // voltaje de la ECU
         0x10 to 2,  // MAF
         0x14 to 2,  // sensor O2 banco 1 sensor 1
-        0x5E to 2   // caudal de combustible
+        0x5E to 2,  // caudal de combustible
+        0x5C to 1,  // temperatura de aceite del motor (A-40)
+        0xA6 to 4   // odómetro J1979 (32 bits / 10), si la ECU lo expone
     )
 
     private val pidOrder = longitudes.keys.sorted()
@@ -35,12 +37,12 @@ class Mode01Reader(
     fun readLive(): LiveSnapshot {
         if (!transport.isConnected) transport.open()
 
-        // BLE sin negociación de MTU solo acepta 20 bytes por escritura. Se agrupan
-        // 4 PID por orden (10 bytes + CR) y se fusionan las respuestas.
+        // Consulta PID por PID. Muchos ELM327 BLE/clones ignoran las peticiones
+        // múltiples y solo responden cuando se pide un PID cada vez, como Car Scanner.
         val v = mutableMapOf<Int, List<Int>>()
-        for (grupo in pidOrder.chunked(4)) {
-            val comando = "01" + grupo.joinToString("") { "%02X".format(it).uppercase() }
-            v.putAll(parsear(transport.send(comando)))
+        for (pid in pidOrder) {
+            val comando = "01" + "%02X".format(pid).uppercase(Locale.ROOT)
+            parsear(transport.send(comando))[pid]?.let { v[pid] = it }
         }
 
         val rpm = wordAB(v[0x0C])?.div(4.0)
@@ -55,6 +57,8 @@ class Mode01Reader(
         val maf = wordAB(v[0x10])?.div(100.0)
         val o2 = byteA(v[0x14])?.div(200.0)
         val caudal = wordAB(v[0x5E])?.let { it * 0.01 }
+        val aceite = byteA(v[0x5C])?.minus(40.0)
+        val odometro = dword(v[0xA6])?.div(10.0)
 
         // Derivado: potencia estimada desde MAF, con rendimiento ajustable (28 % por defecto).
         val potencia = maf?.times(0.84)?.times(rendimiento / 0.28)
@@ -85,6 +89,10 @@ class Mode01Reader(
                 MetricSource.OBD, Umbrales.nivel("o2", o2)),
             Metric("fuelrate", "Caudal", caudal?.let { dec(it) + " L/h" } ?: sinDato,
                 MetricSource.OBD, Umbrales.nivel("fuelrate", caudal)),
+            Metric("aceite", "Aceite motor", aceite?.let { entero(it) + " °C" } ?: sinDato,
+                MetricSource.OBD, Umbrales.nivel("aceite", aceite)),
+            Metric("odometro", "Odómetro OBD", odometro?.let { dec(it) + " km" } ?: sinDato,
+                MetricSource.OBD, AlertLevel.UNKNOWN),
             Metric("power", "Potencia (MAF)", potencia?.let { dec(it) + " kW" } ?: sinDato,
                 MetricSource.CALC, AlertLevel.UNKNOWN),
             Metric("atf", "ATF CVT", sinDato, MetricSource.OBD, AlertLevel.UNKNOWN),
@@ -101,6 +109,15 @@ class Mode01Reader(
 
     private fun wordAB(v: List<Int>?): Int? = v?.let {
         if (it.size >= 2) (it[0] shl 8) or it[1] else null
+    }
+
+    private fun dword(v: List<Int>?): Long? = v?.let {
+        if (it.size >= 4) {
+            ((it[0].toLong() and 0xFF) shl 24) or
+                ((it[1].toLong() and 0xFF) shl 16) or
+                ((it[2].toLong() and 0xFF) shl 8) or
+                (it[3].toLong() and 0xFF)
+        } else null
     }
 
     /** Recorre la respuesta "41 <PID> <datos> 41 <PID> <datos>…" sin confundir 0x41 en los datos. */

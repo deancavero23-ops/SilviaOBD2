@@ -63,8 +63,8 @@ jobs:
         run: |
           gradle :app:assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/SilviaOBD2-0.3.2.apk
-          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.2.apk
+             app/build/outputs/apk/release/SilviaOBD2-0.3.3.apk
+          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.3.apk
 
       - name: Verificar firma APK
         run: |
@@ -76,25 +76,27 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: SilviaOBD2-v0.3.2-firmada
-          path: app/build/outputs/apk/release/SilviaOBD2-0.3.2.apk
+          name: SilviaOBD2-v0.3.3-firmada
+          path: app/build/outputs/apk/release/SilviaOBD2-0.3.3.apk
 
       - name: Publicar en GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.2
-          name: Silvia OBD2 v0.3.2 (firmada)
+          tag_name: v0.3.3
+          name: Silvia OBD2 v0.3.3 (firmada)
           body: |
             APK firmada con el keystore de Silvia OBD2.
 
             Correcciones de esta versión:
-            - Tablero digital rediseñado como relojes digitales: velocidad en grande y ocho medidores con marco, número monoespaciado y unidad (RPM, agua, voltaje, nivel, carga, TPS, MAF y caudal). Cada valor toma el color verde/ámbar/rojo/gris según su umbral.
-            - El tablero muestra el origen real (BLUETOOTH/BLE/WIFI/SIMULADO) y el estado de lectura en la misma pantalla.
-            - Los PID en vivo se envían ahora en grupos de 4 (órdenes de 10 bytes): compatible con el paquete BLE de 20 bytes. Antes una orden de 26 bytes podía truncarse y la pantalla se quedaba en "Leyendo PID…" sin datos.
-            - La pantalla Tiempo real muestra el estado de cada lectura: "Lectura real activa · BLE" o el error concreto, con color verde/rojo.
-            - El botón de actualización automática indica ON/OFF de forma explícita.
-            - La voz sigue el idioma elegido en la app (es/en/it); antes siempre usaba la voz italiana Lia aunque la interfaz estuviera en español.
-            - Se mantiene el texto "sin dato en esta ECU" para los PID no soportados.
+            - Los PID se consultan uno por uno (010C, 010D, 0105…), como hace Car Scanner con adaptadores BLE/clones. Antes se agrupaban de 4 en 4 y muchos ELM327 solo respondían a los dos primeros; por eso salían RPM y voltaje pero no el resto.
+            - Tiempo real y Todos los sensores muestran una fila por métrica con su color propio: verde normal, ámbar precaución, rojo crítico, gris sin dato. Ya no se usa un único color para toda la pantalla.
+            - Nuevos PID estándar: 015C temperatura de aceite del motor y 01A6 odómetro OBD cuando la ECU los anuncia. Si no existen, sigue diciendo "sin dato en esta ECU".
+            - Borrar DTC ya no deja los códigos a la vista: tras Mode 04 se vuelve a leer Mode 03 y la lista se actualiza. La confirmación usa los códigos reales y la bitácora no inventa códigos de demo.
+            - Emisiones ahora muestra PID soportados (0100), readiness/MIL (0101) y resultados Mode 06. Antes esa pantalla quedaba vacía.
+            - Selector de modelo del carro en Configuración: Nissan Sentra MR20DE, gasolina genérico o entrada manual, con intervalos orientativos de aceite y ATF.
+            - Kilometraje muestra el odómetro OBD si existe y permite guardar los km reales del cuadro y del último cambio; calcula km y meses restantes. Nunca escribe el odómetro.
+            - Service CVT muestra ATF (solo si hay PID propietario; si no, "sin dato en esta ECU"), aceite motor 015C, intervalos y un botón para registrar el cambio en la bitácora local. No hace reset de adaptaciones de la TCM.
+            - Se mantiene el tablero de relojes digitales, el origen real (BLUETOOTH/BLE/WIFI/SIMULADO), el estado de lectura, el botón ON/OFF y la voz en el idioma elegido.
 
             Transportes heredados de v0.3.0:
             - Tres transportes reales: Bluetooth SPP, Bluetooth BLE (GATT UART) y WiFi/TCP. Modo Auto prueba los tres en orden.
@@ -120,5 +122,5 @@ jobs:
 
             Incluye 17 pantallas + menú, datos en vivo por Bluetooth SPP, BLE o WiFi/TCP, ELM327 Mode 01/02/03/04/06/09,
             voz femenina del idioma elegido (Lia en italiano), vibración, umbrales configurables (1-5 Hz), altitud GPS, grabación CSV y bitácora.
-            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2, v0.2.3, v0.2.4, v0.3.0 o v0.3.1: conserva la firma, se actualiza como una app normal.
-          files: app/build/outputs/apk/release/SilviaOBD2-0.3.2.apk
+            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2, v0.2.3, v0.2.4, v0.3.0, v0.3.1 o v0.3.2: conserva la firma, se actualiza como una app normal.
+          files: app/build/outputs/apk/release/SilviaOBD2-0.3.3.apk

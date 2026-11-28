@@ -56,7 +56,15 @@ class Elm327ProtocolTest {
         val informe = Elm327Protocol(transporte).fullScan()
         assertEquals(3, informe.dtcs.size)
         assertEquals("3N1AB6AP0BL123456", informe.vin)
+        assertEquals("BE1FA813", informe.pids)
+        assertTrue(informe.readiness!!.contains("MIL OFF"))
         assertFalse(transporte.isConnected)
+    }
+
+    @Test
+    fun garagesIncluyenModeloConIntervalos() {
+        assertTrue(Garages.lista.any { it.nombre.contains("Sentra") })
+        assertTrue(Garages.lista.all { it.aceiteKm > 0 && it.atfKm > 0 && it.atfMeses > 0 })
     }
 
     @Test

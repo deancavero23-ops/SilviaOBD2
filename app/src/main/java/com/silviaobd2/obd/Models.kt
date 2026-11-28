@@ -26,7 +26,9 @@ data class DiagnosticReport(
     val dtcs: List<Dtc>,
     val freezeFrame: FreezeFrame?,
     val mode06: List<Mode06Result>,
-    val vin: String? = null
+    val vin: String? = null,
+    val pids: String? = null,
+    val readiness: String? = null
 )
 
 data class VehicleProfile(
@@ -48,6 +50,43 @@ object Profiles {
         caja = "JATCO JF011E / RE0F10A",
         motorConfirmado = false,
         nota = "El usuario confirmó 2.0 de 16 válvulas. El código exacto se coteja con VIN/ECU al conectar el ELM327 Bluetooth."
+    )
+}
+
+/** Perfil de referencia elegido por el usuario. Los intervalos son orientativos y editables. */
+data class GarageProfile(
+    val nombre: String,
+    val motor: String,
+    val caja: String,
+    val aceiteKm: Int,
+    val atfKm: Int,
+    val atfMeses: Int,
+    val nota: String
+)
+
+object Garages {
+    val lista = listOf(
+        GarageProfile(
+            "Nissan Sentra 2011 · MR20DE",
+            "MR20DE provisional · 2.0 16V",
+            "JATCO JF011E / RE0F10A",
+            10000, 60000, 60,
+            "Referencia provisional. Coteja VIN y código de motor antes de usar los intervalos."
+        ),
+        GarageProfile(
+            "Gasolina genérico",
+            "Gasolina · perfil manual",
+            "Por definir",
+            10000, 60000, 60,
+            "Valores genéricos. Ajusta kilómetros y fechas según tu coche."
+        ),
+        GarageProfile(
+            "Otro · entrada manual",
+            "Introduce tus datos",
+            "Introduce tus datos",
+            10000, 60000, 60,
+            "Perfil manual: guarda kilómetros y fechas desde Configuración."
+        )
     )
 }
 

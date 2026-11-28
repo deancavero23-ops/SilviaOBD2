@@ -43,6 +43,8 @@ import com.silviaobd2.obd.BleElm327Transport
 import com.silviaobd2.obd.BluetoothElm327Transport
 import com.silviaobd2.obd.DiagnosticReport
 import com.silviaobd2.obd.Elm327Protocol
+import com.silviaobd2.obd.Garages
+import com.silviaobd2.obd.GarageProfile
 import com.silviaobd2.obd.LiveSnapshot
 import com.silviaobd2.obd.Mode01Reader
 import com.silviaobd2.obd.ObdException
@@ -54,6 +56,9 @@ import com.silviaobd2.obd.WifiElm327Transport
 import com.silviaobd2.obd.Umbrales
 import com.silviaobd2.voice.VoiceAlerts
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -163,8 +168,14 @@ class MainActivity : Activity() {
     private var rutaGrabacion = ""
     private var grabando = false
     private var ultimoInforme: DiagnosticReport? = null
+    private var ultimoSnap: LiveSnapshot? = null
     private var ultimoNivel: AlertLevel? = null
     private val registros = mutableListOf<String>()
+
+    private var garageIndex = 0
+    private var kmActual = ""
+    private var kmServicio = 0
+    private var fechaServicio = ""
 
     private lateinit var scrollRoot: ScrollView
     private lateinit var contenedor: LinearLayout
@@ -264,6 +275,10 @@ class MainActivity : Activity() {
         addrBleSeleccionada = prefs.getString("ble_mac", null)
         wifiHost = prefs.getString("wifi_host", wifiHost) ?: wifiHost
         wifiPort = prefs.getInt("wifi_port", wifiPort)
+        garageIndex = prefs.getInt("garage_index", 0).coerceIn(0, Garages.lista.lastIndex)
+        kmActual = prefs.getString("km_actual", "").orEmpty()
+        kmServicio = prefs.getInt("km_servicio", 0)
+        fechaServicio = prefs.getString("fecha_servicio", "").orEmpty()
         voz = VoiceAlerts(this, idiomaActual())
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
@@ -544,7 +559,7 @@ class MainActivity : Activity() {
             if (modoReal) verde else amarillo
         )
         card.addView(estado, lp(12))
-        card.addView(tv(s("dash_profile_line"), 10f, gris), lp(4))
+        card.addView(tv(garaje().nombre + " · " + garaje().caja, 10f, gris), lp(4))
         val detalle = tv(if (modoReal && auto) s("live_wait") else "", 11f, gris)
         card.addView(detalle, lp(6))
         contenedor.addView(card, lp(12))
@@ -592,16 +607,24 @@ class MainActivity : Activity() {
 
     private fun pantallaTiempo() {
         val datos = agregar(s("live_wait"), 14f, verde, top = 12)
-        val aviso = agregar("", 13f, verde, top = 10)
+        val aviso = agregar("", 13f, verde, top = 8)
         val estadoLectura = agregar(
             ultimaLecturaEstado.ifBlank { s("live_wait") }, 12f, amarillo, top = 6
         )
         vistaEstadoLectura = estadoLectura
+        val contenedorFilas = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        contenedor.addView(contenedorFilas, lp(10))
+        val filas = mutableMapOf<String, TextView>()
+
         actualizador = { snap ->
-            datos.text = "${s("label_origen")}: ${snap.origin}\n${snap.resumen()}"
+            datos.text = s("label_origen") + ": " + snap.origin
+            datos.setTextColor(when (snap.origin) {
+                "SIMULADO" -> amarillo
+                else -> verde
+            })
+            actualizarFilasMetricas(filas, contenedorFilas, snap, true)
             aviso.text = snap.aviso()
             val color = colorPorNivel(snap)
-            datos.setTextColor(color)
             aviso.setTextColor(color)
             ultimaLecturaEstado = s("live_ok", snap.origin)
             estadoLectura.text = ultimaLecturaEstado
@@ -610,20 +633,20 @@ class MainActivity : Activity() {
         agregarBoton(s("btn_auto_real") + " · " + s(if (auto) "auto_on" else "auto_off"), { alternarAuto() }, top = 12)
         agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
         agregar(if (modoReal) s("note_real") else s("note_demo"), 12f, gris, top = 10)
+        agregar(s("note_colores"), 11f, gris, top = 6)
     }
 
     private fun pantallaSensores() {
-        val texto = agregar("", 12f, verde, top = 12)
-        texto.typeface = Typeface.MONOSPACE
+        val origen = agregar(s("live_wait"), 13f, verde, top = 12)
+        val contenedorFilas = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        contenedor.addView(contenedorFilas, lp(8))
+        val filas = mutableMapOf<String, TextView>()
         actualizador = { snap ->
-            texto.text =
-                "${s("label_origen")}: ${snap.origin}\n\n" +
-                    snap.metrics.joinToString("\n") { m ->
-                        "${m.label.padEnd(16)} ${m.value.padEnd(24)} ${m.source}"
-                    }
-            texto.setTextColor(colorPorNivel(snap))
+            origen.text = s("label_origen") + ": " + snap.origin
+            actualizarFilasMetricas(filas, contenedorFilas, snap, true)
         }
         agregar(s("legend_fuentes"), 12f, gris, top = 10)
+        agregar(s("note_colores"), 11f, gris, top = 6)
     }
 
     private fun pantallaDtc() {
@@ -674,13 +697,17 @@ class MainActivity : Activity() {
     }
 
     private fun pantallaCoches() {
+        val g = garaje()
         val p = Profiles.SENTRA_2011
-        agregar("${s("label_perfil")}: ${p.nombre}", 16f, blanco, true, 12)
-        agregar(s("label_motor") + " " + p.motor, 14f, amarillo, top = 8)
-        agregar(s("label_caja") + " " + p.caja, 14f, blanco, top = 6)
-        agregar(p.nota, 12f, gris, top = 10)
+        agregar("${s("label_perfil")}: ${g.nombre}", 16f, blanco, true, 12)
+        agregar(s("label_motor") + " " + g.motor, 14f, amarillo, top = 8)
+        agregar(s("label_caja") + " " + g.caja, 14f, blanco, top = 6)
+        agregar(g.nota, 12f, gris, top = 10)
+        agregar(s("label_intervalo", g.aceiteKm, g.atfKm, g.atfMeses), 12f, gris, top = 8)
         agregar("${s("label_vin")}: ${ultimoInforme?.vin ?: LiveSnapshot.SIN_DATO}", 13f, verde, top = 10)
+        agregar(p.nota, 11f, gris, top = 8)
         agregar(s("note_ev"), 12f, gris, top = 12)
+        agregarBoton(s("label_garaje"), { mostrarPantalla("config") }, top = 10)
     }
 
     private fun pantallaConfig() {
@@ -704,6 +731,23 @@ class MainActivity : Activity() {
             )
         }
         contenedor.addView(filaIdioma, lp(8))
+
+        agregar(s("label_garaje"), 14f, amarillo, true, 12)
+        Garages.lista.forEachIndexed { indice, perfil ->
+            val seleccionado = indice == garageIndex
+            agregarBoton(
+                (if (seleccionado) "✓ " else "") + perfil.nombre,
+                {
+                    garageIndex = indice
+                    guardarGaraje()
+                    refrescarPantalla()
+                },
+                if (seleccionado) verde else null,
+                if (seleccionado) fondo else blanco,
+                8
+            )
+        }
+        agregar(s("note_garaje"), 11f, gris, top = 6)
 
         agregar(s("label_conn_tipo"), 14f, amarillo, true, 12)
         val filaModo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -847,9 +891,9 @@ class MainActivity : Activity() {
     private fun pantallaEcu() {
         val informe = ultimoInforme
         agregar("${s("label_vin")}: ${informe?.vin ?: LiveSnapshot.SIN_DATO}", 15f, verde, true, 12)
-        agregar("${s("label_pids")}: 04 05 06 07 0C 0D 11 2F 42 10 14 5E", 13f, blanco, top = 10)
-        agregar("${s("label_readiness")}: ${LiveSnapshot.SIN_DATO}", 13f, gris, top = 8)
-        agregar(s("label_perfil_short") + " " + Profiles.SENTRA_2011.motor, 13f, amarillo, top = 8)
+        agregar("${s("label_pids")}: ${informe?.pids ?: LiveSnapshot.SIN_DATO}", 13f, blanco, top = 10)
+        agregar("${s("label_readiness")}: ${informe?.readiness ?: LiveSnapshot.SIN_DATO}", 13f, gris, top = 8)
+        agregar(s("label_perfil_short") + " " + garaje().motor, 13f, amarillo, top = 8)
         agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
     }
 
@@ -881,19 +925,58 @@ class MainActivity : Activity() {
     private fun pantallaEmisiones() {
         agregar(s("note_emisiones"), 13f, amarillo, top = 12)
         val informe = ultimoInforme
+        agregar("${s("label_pids")}: ${informe?.pids ?: LiveSnapshot.SIN_DATO}", 13f, blanco, top = 10)
+        agregar("${s("label_readiness")}: ${informe?.readiness ?: LiveSnapshot.SIN_DATO}", 13f, verde, top = 8)
+        agregar(s("label_modo06"), 12f, amarillo, true, 12)
         val texto = if (informe?.mode06?.isEmpty() != false) {
             LiveSnapshot.SIN_DATO
         } else {
             informe.mode06.joinToString("\n") { "MID ${it.mid} · TID ${it.tid} = ${it.value}" }
         }
-        agregar(texto, 13f, blanco, top = 10)
+        val vista = agregar(texto, 13f, blanco, top = 8)
+        vista.typeface = Typeface.MONOSPACE
         agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
     }
 
     private fun pantallaKilometraje() {
         agregar("${s("label_vin")}: ${ultimoInforme?.vin ?: LiveSnapshot.SIN_DATO}", 14f, blanco, top = 12)
-        agregar(s("odometro", LiveSnapshot.SIN_DATO), 14f, gris, top = 8)
-        agregar(s("note_km"), 12f, amarillo, top = 10)
+        agregar(s("odometro_obd", metrica("odometro")), 15f, verde, true, 10)
+        agregar(
+            s("label_km_actual") + ": " + kmActual.ifBlank { LiveSnapshot.SIN_DATO },
+            14f, blanco, top = 8
+        )
+        agregar(
+            s("label_km_servicio") + ": " +
+                if (kmServicio > 0) fmt(kmServicio.toDouble()) else LiveSnapshot.SIN_DATO,
+            13f, blanco, top = 6
+        )
+        agregar(
+            s("label_fecha_servicio") + ": " + fechaServicio.ifBlank { LiveSnapshot.SIN_DATO },
+            13f, blanco, top = 6
+        )
+        agregar(s("km_para_cambio", kmRestantes()), 14f, amarillo, true, 10)
+        agregar(s("meses_para_cambio", mesesRestantes()), 13f, amarillo, top = 6)
+        agregar(s("note_km"), 12f, gris, top = 10)
+        agregarBoton(s("btn_guardar_km"), {
+            pedirTexto(s("label_km_actual"), kmActual, true) { texto ->
+                kmActual = texto.filter { it.isDigit() }
+                guardarGaraje()
+                refrescarPantalla()
+            }
+        }, verde, fondo, 12)
+        agregarBoton(s("btn_guardar_servicio"), {
+            pedirTexto(s("label_km_servicio"), kmServicio.toString(), true) { texto ->
+                kmServicio = texto.toIntOrNull() ?: kmServicio
+                guardarGaraje()
+                pedirTexto(s("label_fecha_servicio"), fechaServicio.ifBlank { "yyyy-MM-dd" }) { fecha ->
+                    fechaServicio = fecha
+                    guardarGaraje()
+                    refrescarPantalla()
+                }
+            }
+        }, top = 8)
+        agregarBoton(s("btn_registrar_cambio"), { registrarCambio() }, amarillo, fondo, 8)
+        agregar(s("note_reset_local"), 11f, gris, top = 8)
     }
 
     private fun pantallaInyectores() {
@@ -909,17 +992,39 @@ class MainActivity : Activity() {
     }
 
     private fun pantallaService() {
-        val texto = agregar(s("atf", LiveSnapshot.SIN_DATO), 15f, amarillo, true, 12)
+        val g = garaje()
+        val texto = agregar(
+            s("atf_obd", metrica("atf")) + "\n" + s("aceite_motor", metrica("aceite")),
+            14f, amarillo, true, 12
+        )
         actualizador = { snap ->
             val atf = snap.metrics.firstOrNull { it.id == "atf" }?.value ?: LiveSnapshot.SIN_DATO
-            texto.text = s("atf", atf)
+            val aceite = snap.metrics.firstOrNull { it.id == "aceite" }?.value ?: LiveSnapshot.SIN_DATO
+            texto.text = s("atf_obd", atf) + "\n" + s("aceite_motor", aceite)
+            texto.setTextColor(when (snap.nivelGeneral()) {
+                AlertLevel.CRIT -> rojo
+                AlertLevel.WARN -> amarillo
+                AlertLevel.OK -> verde
+                AlertLevel.UNKNOWN -> gris
+            })
         }
+        agregar(s("label_intervalo", g.aceiteKm, g.atfKm, g.atfMeses), 13f, blanco, top = 10)
+        agregar(s("km_para_cambio", kmRestantes()), 14f, amarillo, true, 8)
+        agregar(s("meses_para_cambio", mesesRestantes()), 13f, amarillo, top = 6)
         agregar(s("note_service"), 12f, gris, top = 10)
-        agregarBoton(s("btn_clear2"), { confirmarBorrado() }, rojo, blanco, 12)
+        agregar(s("note_reset_local"), 11f, gris, top = 6)
+        agregarBoton(s("btn_registrar_cambio"), { registrarCambio() }, verde, fondo, 12)
+        agregarBoton(s("btn_guardar_km"), {
+            pedirTexto(s("label_km_actual"), kmActual, true) { valor ->
+                kmActual = valor.filter { it.isDigit() }
+                guardarGaraje()
+                refrescarPantalla()
+            }
+        }, top = 8)
     }
 
     private fun pantallaTecnico() {
-        val codigo = ultimoInforme?.dtcs?.firstOrNull()?.code ?: "P0301"
+        val codigo = ultimoInforme?.dtcs?.firstOrNull()?.code ?: LiveSnapshot.SIN_DATO
         agregar(s("note_tecnico"), 12f, gris, top = 12)
         agregar(s("tech_codigo", codigo), 18f, rojo, true, 10)
         agregar(s("tech_causa"), 13f, blanco, top = 8)
@@ -1013,6 +1118,7 @@ class MainActivity : Activity() {
 
                 fallosConsecutivos = 0
                 val lectura = snap ?: return@runOnUiThread
+                ultimoSnap = lectura
                 actualizador?.invoke(lectura)
                 val nivel = lectura.nivelGeneral()
                 if (nivel != ultimoNivel) {
@@ -1107,6 +1213,88 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             // Si falla el almacenamiento, los umbrales siguen activos en memoria.
         }
+    }
+
+    // ---------- Perfil del garaje y service ----------
+
+    private fun garaje(): GarageProfile =
+        Garages.lista.getOrNull(garageIndex) ?: Garages.lista.first()
+
+    private fun guardarGaraje() {
+        try {
+            getPreferences(MODE_PRIVATE).edit()
+                .putInt("garage_index", garageIndex)
+                .putString("km_actual", kmActual)
+                .putInt("km_servicio", kmServicio)
+                .putString("fecha_servicio", fechaServicio)
+                .apply()
+        } catch (e: Exception) {
+            // Preferencia local: la sesión actual conserva los valores en memoria.
+        }
+    }
+
+    private fun metrica(id: String): String =
+        ultimoSnap?.metrics?.firstOrNull { it.id == id }?.value ?: LiveSnapshot.SIN_DATO
+
+    private fun pedirTexto(
+        titulo: String,
+        valor: String,
+        numerico: Boolean = false,
+        alGuardar: (String) -> Unit
+    ) {
+        val campo = EditText(this).apply {
+            setText(valor)
+            inputType = if (numerico) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT
+            minHeight = 56
+            textSize = 16f
+        }
+        AlertDialog.Builder(this)
+            .setTitle(titulo)
+            .setView(campo)
+            .setPositiveButton(s("btn_guardar")) { _, _ -> alGuardar(campo.text.toString().trim()) }
+            .setNegativeButton(s("clear_no"), null)
+            .show()
+    }
+
+    private fun kmRestantes(): String {
+        val actual = kmActual.toIntOrNull() ?: return LiveSnapshot.SIN_DATO
+        val restantes = kmServicio + garaje().atfKm - actual
+        return if (restantes < 0) s("km_vencidos", fmt((-restantes).toDouble()))
+        else fmt(restantes.toDouble())
+    }
+
+    private fun mesesRestantes(): String {
+        val partes = fechaServicio.split("-").mapNotNull { it.toIntOrNull() }
+        if (partes.size != 3 || fechaServicio.isBlank()) return LiveSnapshot.SIN_DATO
+        val inicio = Calendar.getInstance().apply {
+            set(partes[0], partes[1] - 1, partes[2])
+        }
+        inicio.add(Calendar.MONTH, garaje().atfMeses)
+        val dias = (inicio.timeInMillis - System.currentTimeMillis()) / 86_400_000L
+        val meses = (dias / 30.44).toInt()
+        return if (meses < 0) s("meses_vencidos", -meses) else meses.toString()
+    }
+
+    private fun registrarCambio() {
+        val km = kmActual.toIntOrNull()
+        if (km == null) {
+            Toast.makeText(this, s("km_requerido"), Toast.LENGTH_LONG).show()
+            return
+        }
+        kmServicio = km
+        fechaServicio = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
+        guardarGaraje()
+        bitacora.registrar(s("log_service_action"), listOf("km=$km"), "OK")
+        guardarBitacora()
+        Toast.makeText(this, s("cambio_registrado"), Toast.LENGTH_LONG).show()
+        refrescarPantalla()
+    }
+
+    private fun nivelTexto(nivel: AlertLevel): String = when (nivel) {
+        AlertLevel.OK -> s("nivel_ok")
+        AlertLevel.WARN -> s("nivel_aviso")
+        AlertLevel.CRIT -> s("nivel_critico")
+        AlertLevel.UNKNOWN -> s("nivel_sin_dato")
     }
 
     private fun nombreModo(): String = when (modoConexion) {
@@ -1865,9 +2053,11 @@ class MainActivity : Activity() {
     }
 
     private fun confirmarBorrado() {
+        val codigos = ultimosCodigos().joinToString(" · ")
+            .ifBlank { s("sin_codigos") }
         AlertDialog.Builder(this)
             .setTitle(s("clear_confirm_title"))
-            .setMessage(s("clear_confirm_msg") + "\n" + s("note_clear"))
+            .setMessage(s("clear_confirm_dyn", codigos) + "\n" + s("note_clear"))
             .setPositiveButton(s("clear_yes")) { _, _ -> ejecutarBorrado() }
             .setNegativeButton(s("clear_no"), null)
             .show()
@@ -1879,6 +2069,7 @@ class MainActivity : Activity() {
 
         Thread {
             var resultado = "ERROR"
+            var codigosDespues: List<com.silviaobd2.obd.Dtc>? = null
             var transporteDemo: SimulatedTransport? = null
             try {
                 val transporte: ObdTransport = if (real) {
@@ -1891,7 +2082,13 @@ class MainActivity : Activity() {
                 resultado = synchronized(bloqueo) {
                     val protocolo = Elm327Protocol(transporte)
                     protocolo.initialize()
-                    if (protocolo.clearDtc()) "OK" else "SIN CONFIRMACIÓN"
+                    val confirmado = protocolo.clearDtc()
+                    codigosDespues = try {
+                        protocolo.readDtc()
+                    } catch (e: Exception) {
+                        null
+                    }
+                    if (confirmado) "OK" else "SIN CONFIRMACIÓN"
                 }
             } catch (e: Exception) {
                 resultado = e.message ?: e::class.java.simpleName
@@ -1901,8 +2098,10 @@ class MainActivity : Activity() {
             bitacora.registrar(s("log_clear_action"), codigos, resultado)
             guardarBitacora()
             runOnUiThread {
+                codigosDespues?.let { nuevos ->
+                    ultimoInforme = ultimoInforme?.copy(dtcs = nuevos)
+                }
                 if (resultado == "OK") {
-                    ultimoInforme = ultimoInforme?.copy(dtcs = emptyList())
                     estadoScan = resultado
                 } else {
                     estadoScan = s("status_error", resultado)
@@ -1914,8 +2113,7 @@ class MainActivity : Activity() {
     }
 
     private fun ultimosCodigos(): List<String> =
-        ultimoInforme?.dtcs?.map { it.code }?.takeIf { it.isNotEmpty() }
-            ?: listOf("P0301", "P0171", "P0455")
+        ultimoInforme?.dtcs?.map { it.code }.orEmpty()
 
     private fun alternarBitacora() {
         AlertDialog.Builder(this)
@@ -2048,6 +2246,38 @@ class MainActivity : Activity() {
             AlertLevel.OK -> verde
             else -> gris
         }
+
+    private fun actualizarFilasMetricas(
+        filas: MutableMap<String, TextView>,
+        padre: LinearLayout,
+        snap: LiveSnapshot,
+        conFuente: Boolean
+    ) {
+        if (filas.isEmpty()) {
+            snap.metrics.forEach { metrica ->
+                val vista = tv("", 13f, gris, true)
+                vista.typeface = Typeface.MONOSPACE
+                padre.addView(vista, lp(4))
+                filas[metrica.id] = vista
+            }
+        }
+        snap.metrics.forEach { metrica ->
+            val vista = filas[metrica.id] ?: return@forEach
+            val estado = nivelTexto(metrica.level)
+            vista.text = if (conFuente) {
+                "${metrica.label.padEnd(16)} ${metrica.value.padEnd(22)} " +
+                    "${metrica.source} · $estado"
+            } else {
+                "${metrica.label.padEnd(16)} ${metrica.value.padEnd(22)} $estado"
+            }
+            vista.setTextColor(when (metrica.level) {
+                AlertLevel.CRIT -> rojo
+                AlertLevel.WARN -> amarillo
+                AlertLevel.OK -> verde
+                AlertLevel.UNKNOWN -> gris
+            })
+        }
+    }
 
     private fun tv(
         texto: String,

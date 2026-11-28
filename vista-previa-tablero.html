@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silvia OBD2 · tablero digital v0.3.2</title>
+<style>
+  :root{
+    --bg:#0B0B0C; --panel:#141518; --green:#39FF14; --amber:#FFD400;
+    --red:#FF2D2D; --grey:#9AA0A6; --white:#FFFFFF;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--white);
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       display:flex;justify-content:center;padding:18px}
+  .phone{width:420px;max-width:100%;background:var(--bg);
+         border:1px solid #2a2c31;border-radius:18px;padding:20px 18px 28px}
+  h1{font-size:25px;color:var(--green);margin:0 0 2px;letter-spacing:.5px}
+  .sub{color:var(--grey);font-size:12px;margin-bottom:12px}
+  .estado{color:var(--amber);font-size:13px;margin-bottom:14px}
+  .nav{display:flex;gap:6px;overflow:auto;margin-bottom:14px}
+  .nav button,.btn{background:transparent;color:var(--white);border:1px solid #34363c;
+       border-radius:9px;padding:9px 11px;font-size:13px;min-height:44px;white-space:nowrap}
+  .nav .activo{background:var(--green);color:var(--bg);border-color:var(--green);font-weight:700}
+  .card{background:var(--panel);border-radius:14px;padding:18px 16px}
+  .hero{text-align:center;border:2px solid var(--grey);border-radius:14px;padding:12px 8px 10px}
+  .etiqueta{font-size:10px;color:var(--grey);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+  .reloj{font-family:"Courier New",ui-monospace,monospace;font-weight:700;
+         line-height:1;letter-spacing:3px}
+  .hero .reloj{font-size:62px;color:var(--green);margin:8px 0 4px}
+  .unidad{font-size:11px;color:var(--grey);font-weight:700;letter-spacing:2px}
+  .origen{text-align:center;color:var(--grey);font-size:11px;margin:8px 0 14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .gauge{border:2px solid var(--grey);border-radius:14px;padding:10px 6px 8px;text-align:center}
+  .gauge .reloj{font-size:29px;margin:6px 0 4px}
+  .verde{color:var(--green)} .ambar{color:var(--amber)} .rojo{color:var(--red)} .gris{color:var(--grey)}
+  .barra{margin-top:14px;font-size:12px}
+  .barra span{font-family:"Courier New",monospace;font-size:14px;letter-spacing:1px}
+  .barra .tit{color:var(--grey);display:block;margin-bottom:2px;font-size:11px}
+  .estadoReal{color:var(--green);font-size:12px;margin-top:14px;font-weight:700}
+  .perfil{color:var(--grey);font-size:10px;margin-top:4px}
+  .detalle{color:var(--grey);font-size:11px;margin-top:6px;line-height:1.45}
+  .acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+  .btn.primario{background:var(--green);color:var(--bg);border-color:var(--green);font-weight:700}
+  .btn.gris{color:var(--grey)}
+  .nota{color:var(--grey);font-size:11px;margin-top:18px;line-height:1.5;border-top:1px solid #2a2c31;padding-top:12px}
+  .leyenda{display:flex;gap:10px;font-size:11px;margin-top:8px;flex-wrap:wrap}
+  .punto{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <h1>SILVIA OBD2</h1>
+  <div class="sub">Diagnóstico OBD2 universal · no afiliado a Nissan</div>
+  <div class="estado">Adaptador BLE responde: OBDII · Conectado · datos reales</div>
+  <div class="nav">
+    <button class="activo">◉ Tablero</button>
+    <button>⚠ DTC</button>
+    <button>☰ Todas las pantallas</button>
+    <button>⛽ Inyectores</button>
+  </div>
+
+  <div class="card">
+    <div class="hero">
+      <div class="etiqueta">Velocidad</div>
+      <div class="reloj verde">064</div>
+      <div class="unidad">KM/H</div>
+    </div>
+    <div class="origen">Origen: BLE · Lectura real activa · BLE</div>
+
+    <div class="grid">
+      <div class="gauge"><div class="etiqueta">RPM</div><div class="reloj verde">2140</div><div class="unidad">RPM</div></div>
+      <div class="gauge"><div class="etiqueta">Agua</div><div class="reloj verde">088</div><div class="unidad">°C</div></div>
+      <div class="gauge"><div class="etiqueta">Voltaje</div><div class="reloj verde">14,1</div><div class="unidad">V</div></div>
+      <div class="gauge"><div class="etiqueta">Combustible</div><div class="reloj ambar">045</div><div class="unidad">%</div></div>
+      <div class="gauge"><div class="etiqueta">Carga</div><div class="reloj verde">031</div><div class="unidad">%</div></div>
+      <div class="gauge"><div class="etiqueta">TPS</div><div class="reloj verde">021</div><div class="unidad">%</div></div>
+      <div class="gauge"><div class="etiqueta">MAF</div><div class="reloj verde">4,8</div><div class="unidad">G/S</div></div>
+      <div class="gauge"><div class="etiqueta">Caudal</div><div class="reloj verde">007</div><div class="unidad">L/H</div></div>
+    </div>
+
+    <div class="barra"><span class="tit">RPM</span><span class="verde">▰▰▰▱▱▱▱▱▱▱</span></div>
+    <div class="barra"><span class="tit">Combustible</span><span class="verde">▰▰▰▰▰▱▱▱▱▱</span></div>
+    <div class="barra"><span class="tit">Temperatura</span><span class="verde">▰▰▰▱▱▱▱▱▱▱</span></div>
+
+    <div class="estadoReal">Conectado · ELM327</div>
+    <div class="perfil">Nissan Sentra 2011 · MR20DE provisional · CVT JF011E</div>
+    <div class="detalle">BLE<br>Velocidad 64 km/h · RPM 2.140 · Agua 88 °C · ECU 14,1 V · ATF sin dato en esta ECU</div>
+  </div>
+
+  <div class="acciones">
+    <button class="btn primario">▶ Tiempo real</button>
+    <button class="btn">☰ Ver 17 pantallas</button>
+    <button class="btn">▶ Conectar adaptador</button>
+    <button class="btn gris">■ Desconectar</button>
+    <button class="btn">Actualización automática · ON</button>
+    <button class="btn">⏱ Frecuencia: 2 Hz</button>
+  </div>
+
+  <div class="leyenda">
+    <span><i class="punto" style="background:var(--green)"></i>Normal</span>
+    <span><i class="punto" style="background:var(--amber)"></i>Precaución</span>
+    <span><i class="punto" style="background:var(--red)"></i>Crítico</span>
+    <span><i class="punto" style="background:var(--grey)"></i>Sin dato</span>
+  </div>
+
+  <div class="nota">
+    Vista previa ilustrativa de la v0.3.2 con datos de ejemplo. En el teléfono los números los escribe el ELM327 en vivo y cambian solos. Los PID que tu ECU no expone muestran <b>sin dato en esta ECU</b> en gris.
+  </div>
+</div>
+</body>
+</html>

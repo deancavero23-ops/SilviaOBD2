@@ -103,8 +103,33 @@ class Elm327Protocol(private val transport: ObdTransport) {
         }
     }
 
+    /** PIDs soportados en el rango 01-20, según Mode 01 PID 00. */
+    fun readSupportedPids(): String? {
+        val hex = normalizar(send("0100"))
+        val i = hex.indexOf("4100")
+        if (i < 0 || i + 12 > hex.length) return null
+        val mascara = hex.substring(i + 4, i + 12)
+        return if (mascara.all { it == '0' }) null else mascara
+    }
+
+    /** Estado de readiness y testigo MIL, según Mode 01 PID 01. */
+    fun readReadiness(): String? {
+        val hex = normalizar(send("0101"))
+        val i = hex.indexOf("4101")
+        if (i < 0 || i + 14 > hex.length) return null
+        val a = hex.substring(i + 4, i + 6).toIntOrNull(16) ?: return null
+        val mil = if ((a and 0x80) != 0) "ON" else "OFF"
+        val confirmados = a and 0x7F
+        val spark = hex.substring(i + 6, i + 10)
+        val compression = hex.substring(i + 10, i + 14)
+        return "MIL $mil · DTC confirmados $confirmados · readiness $spark / $compression"
+    }
+
     /** Borrado de DTC. La UI debe pedir confirmación antes de llamarlo. */
-    fun clearDtc(): Boolean = normalizar(send("04")).contains("44")
+    fun clearDtc(): Boolean {
+        val respuesta = normalizar(send("04"))
+        return respuesta.contains("44") || respuesta.contains("OK")
+    }
 
     /** @param closeTransport false para reutilizar una conexión Bluetooth ya abierta. */
     fun fullScan(closeTransport: Boolean = true): DiagnosticReport {
@@ -114,7 +139,9 @@ class Elm327Protocol(private val transport: ObdTransport) {
             val freeze = readFreezeFrame()
             val mode06 = readMode06()
             val vin = readVin()
-            return DiagnosticReport(dtcs, freeze, mode06, vin)
+            val pids = try { readSupportedPids() } catch (e: Exception) { null }
+            val readiness = try { readReadiness() } catch (e: Exception) { null }
+            return DiagnosticReport(dtcs, freeze, mode06, vin, pids, readiness)
         } finally {
             if (closeTransport) transport.close()
         }
