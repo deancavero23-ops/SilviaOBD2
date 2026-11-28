@@ -101,7 +101,10 @@ class Mode01Reader(
         // Sensores adicionales declarados por la ECU, con la misma escala que usa Car Scanner
         // para los PID estándar. Si el PID no responde, se marca como sin dato.
         val metricasCompletas = metricas.toMutableList()
-        for (pid in pidOrder) {
+        // Las respuestas pueden traer PID adicionales aunque no estuvieran en la
+        // lista consultada (clones que contestan con un paquete completo). Se
+        // muestran todos los que llegaron con datos, sin duplicar los básicos.
+        for (pid in v.keys.sorted()) {
             if (pid in BASE) continue
             val valor = PidCatalog.valor(pid, v[pid]) ?: continue
             metricasCompletas.add(

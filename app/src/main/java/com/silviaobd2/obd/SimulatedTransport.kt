@@ -45,7 +45,7 @@ class SimulatedTransport(private val extremo: Boolean = false) : ObdTransport {
     }
 
     private fun paqueteNormal(): String =
-        "41 04 4D 41 05 80 41 06 88 41 07 94 41 0C 21 70 41 0D 40 41 0F 3E " +
+        "41 04 4D 41 05 80 41 06 88 41 07 94 41 0C 21 70 41 0D 40 41 0F 46 " +
             "41 11 36 41 10 01 E0 41 14 2A 41 2F 73 41 42 37 14 41 5E 02 BC " +
             "41 5C 7E 41 A6 00 0A FC 58\r>"
 
@@ -96,5 +96,5 @@ class SimulatedTransport(private val extremo: Boolean = false) : ObdTransport {
     /** Dos frame ISO-TP: ocho monitores, el primero por encima del máximo que reporta la ECU. */
     private fun modo06Extremo(): String =
         "7E8 10 15 46 01 01 FF 00 64 01 02 0A 00 FF 01 03 00 00 FF 01 04 14 00 FF 02 01 05 00 FF\r\n" +
-            "7E8 21 03 01 1E 00 FF 04 01 C8 00 FF 05 01 0A 00 FF 06 01 01 00 FF\r\n>"
+            "7E8 21 03 01 1E 00 FF 04 01 C8 00 FF 06 01 01 00 FF\r\n>"
 }
