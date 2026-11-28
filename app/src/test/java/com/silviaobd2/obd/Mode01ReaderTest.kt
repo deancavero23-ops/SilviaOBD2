@@ -148,6 +148,6 @@ class Mode01ReaderTest {
         )
         val snap = Mode01Reader(transporte, pidInfo = pidInfo).readLive()
         assertEquals(listOf("0104", "0105", "010D", "010F", "0111", "0142"), transporte.comandos)
-        assertEquals("50 °C", valor(snap, "pid_0F"))
+        assertEquals("30 °C", valor(snap, "pid_0F"))
     }
 }

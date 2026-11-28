@@ -45,7 +45,7 @@ class SimulatedTransport(private val extremo: Boolean = false) : ObdTransport {
     }
 
     private fun paqueteNormal(): String =
-        "41 04 4D 41 05 80 41 06 88 41 07 94 41 0C 21 70 41 0D 40 41 0F 5A " +
+        "41 04 4D 41 05 80 41 06 88 41 07 94 41 0C 21 70 41 0D 40 41 0F 3E " +
             "41 11 36 41 10 01 E0 41 14 2A 41 2F 73 41 42 37 14 41 5E 02 BC " +
             "41 5C 7E 41 A6 00 0A FC 58\r>"
 
