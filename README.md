@@ -4,13 +4,14 @@
 
 Sustituye al borrador `Lince Auto`. La marca pasa a ser **Silvia OBD2**, con escudo y letra **S**.
 
-## Estado actual · v0.3.0
+## Estado actual · v0.3.2
 
-- **APK firmada lista para instalar:** [SilviaOBD2-0.3.0.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.0/SilviaOBD2-0.3.0.apk) · Release [`v0.3.0`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.0). SHA-256 `6525F56D3D40C0FFDBB3D99445714B86ED3E3012BADF3C8516966CD66C7019A4`.
+- **APK firmada lista para instalar:** [SilviaOBD2-0.3.2.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.2/SilviaOBD2-0.3.2.apk) · Release [`v0.3.2`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.2). SHA-256 `CF7D7FC94ADC8D28062E79468A62AAA86A4D64744BA65EBC9BE8D397C50433E6`.
 - Incluye menú completo de 18 secciones, Bluetooth SPP, BLE y WiFi/TCP reales, Mode 01/02/03/04/06/09, voz Lia, vibración, umbrales, altitud GPS, CSV y bitácora.
 - Sin adaptador conectado muestra `Sin adaptador conectado · modo demostración (datos ilustrativos)`: son datos simulados, no un fallo.
 - Para verificar en coche: emparejar `BLT` en Android → `↻ Buscar dispositivos` → elegir `ELM327 · <MAC>` → `▶ Probar adaptador (ATZ)` → `▶ Escanear con Bluetooth`.
 - Los auriculares o el car-kit de audio aparecen como `Audio · no es OBD2` y se rechazan: no entienden comandos ELM327. El adaptador real debe responder a `ATZ`.
+- En v0.3.2 el tablero son **relojes digitales** con velocidad grande y ocho medidores (RPM, agua, voltaje, nivel, carga, TPS, MAF, caudal) coloreados por umbral; muestra el origen real y el estado de lectura. La voz sigue el idioma elegido (Lia en italiano) y los PID viajan en lotes cortos compatibles con BLE.
 - En v0.3.0 Configuración tiene **Auto / SPP / BLE / WiFi**: Auto prueba los tres transportes en orden, hay buscador BLE y campos de IP/puerto. El diagnóstico muestra modo, WiFi guardado y dispositivos BLE.
 - En v0.2.4 hay un **selector de idioma** en Configuración (es/en/it), la lectura en vivo va en segundo plano y la selección Bluetooth se conserva por dirección MAC; los dispositivos de audio no aparecen en la lista.
 - En v0.2.3 hay un botón **Ver diagnóstico Bluetooth** con permisos, vinculados en Android, lista de Silvia, seleccionado y último error `ATZ`. La pantalla ya no vuelve arriba al refrescarse.
@@ -71,18 +72,18 @@ Incluye leer/borrar códigos con confirmación, freeze frame, Modo 06, readiness
 - Idiomas base **es / it / en** en `app/src/main/res/values*/strings.xml`. Los colores ya no conservan el nombre `lince_*`: ahora son `silvia_*`.
 - Icono del usuario en todos los `mipmap-*` y adaptive icon para API 26+.
 - **Repositorio:** `https://github.com/deancavero23-ops/SilviaOBD2` (rama `main`).
-- Compilación verificada en GitHub Actions: `.github/workflows/build.yml` ejecuta los **18 tests** y genera el artifact **`SilviaOBD2-demo-debug`** con `app-debug.apk`. La v0.3.0 pasó con el commit `171d85b`.
-- **APK firmada publicada:** [SilviaOBD2-0.3.0.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.0/SilviaOBD2-0.3.0.apk) · Release [`v0.3.0`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.0). SHA-256 `6525F56D3D40C0FFDBB3D99445714B86ED3E3012BADF3C8516966CD66C7019A4`. Firma verificada con `apksigner` (esquema v2, RSA 2048, certificado `CN=Silvia OBD2`). Instala encima de la v0.2.4: conserva la firma y la bitácora.
+- Compilación verificada en GitHub Actions: `.github/workflows/build.yml` ejecuta los **19 tests** y genera el artifact **`SilviaOBD2-demo-debug`** con `app-debug.apk`. La v0.3.2 pasó con el commit `6ccadf7`.
+- **APK firmada publicada:** [SilviaOBD2-0.3.2.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.2/SilviaOBD2-0.3.2.apk) · Release [`v0.3.2`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.2). SHA-256 `CF7D7FC94ADC8D28062E79468A62AAA86A4D64744BA65EBC9BE8D397C50433E6`. Firma verificada con `apksigner` (esquema v2, RSA 2048, certificado `CN=Silvia OBD2`). Instala encima de la v0.3.1: conserva la firma y la bitácora.
 - Versión anterior: [SilviaOBD2-0.1.0-demo.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/demo-v0.1/SilviaOBD2-0.1.0-demo.apk) · Release [`demo-v0.1`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/demo-v0.1). SHA-256 `8F89FF6648F63B8D15392587E147C66D28BBE2FA0FBC62474A5062255A2EC56A`.
-- **QR de descarga v0.3.0:** [`assets/qr-descarga-v0.3.0.png`](assets/qr-descarga-v0.3.0.png) (1024×1024, corrección de error `H`, decodificado y verificado con la URL de la Release). Página lista para mostrar/escanear: [`descargar.html`](descargar.html).
+- **QR de descarga v0.3.2:** [`assets/qr-descarga-v0.3.2.png`](assets/qr-descarga-v0.3.2.png) (1024×1024, corrección de error `H`, decodificado y verificado con la URL de la Release). Página lista para mostrar/escanear: [`descargar.html`](descargar.html).
 - **Núcleo OBD implementado en Kotlin**: inicialización ELM327, **Mode 01** (PID en vivo), **Mode 03** (DTC con catálogo local), **Mode 02** (freeze frame), **Mode 06** (contadores por cilindro), **Mode 09** (VIN) y **Mode 04** (borrado), con `ObdTransport` intercambiable.
-- `SimulatedTransport` alimenta la demo y hay **18 pruebas unitarias** (`Elm327ProtocolTest`, `Mode01ReaderTest` y `SafetyFeaturesTest`). `BluetoothElm327Transport` es el transporte Bluetooth SPP real: la app lista dispositivos vinculados, pide `BLUETOOTH_CONNECT` en Android 12+, permite probar con `ATZ` y escanear con Mode `03/02/06/09`.
+- `SimulatedTransport` alimenta la demo y hay **19 pruebas unitarias** (`Elm327ProtocolTest`, `Mode01ReaderTest` y `SafetyFeaturesTest`). `BluetoothElm327Transport` es el transporte Bluetooth SPP real: la app lista dispositivos vinculados, pide `BLUETOOTH_CONNECT` en Android 12+, permite probar con `ATZ` y escanear con Mode `03/02/06/09`.
 - `Mode01Reader` consulta 12 PID en una sola orden, decodifica rpm, carga, agua, trims, TPS, nivel, voltaje, MAF, O2 y caudal, y etiqueta cada valor como **OBD / CALC / GPS**. Si la ECU no responde, muestra `sin dato en esta ECU`.
 - El informe muestra el **VIN** (Mode 09 PID 02) y el perfil **`MR20DE provisional · 2.0 16V`**; el código exacto se coteja con la ECU al conectar tu ELM327 Bluetooth.
 - Autoactualización de **1 a 5 Hz** (botón de frecuencia) con umbrales verde/amarillo/rojo/gris por métrica y aviso de prioridad crítica sobre prevención.
 - **Voz Lia + vibración** (`VoiceAlerts.kt`): prefiere la voz `Lia` (o cualquier voz italiana) del TTS del dispositivo, avisa solo cuando cambia el nivel y **nunca lee emoji ni iconos** (`VoiceText.limpiar`). Vibración distinta para crítico, preventivo y silencio en verde.
 - **Bitácora persistente** (`Bitacora.kt`): el borrado de DTC exige un diálogo de confirmación, se ejecuta en segundo plano y queda registrado (fecha, códigos y resultado) en `SharedPreferences`; se consulta con el botón «📒 Ver bitácora».
-- La UI v0.3.0 incluye **17 pantallas + menú** (`☰ Todas las pantallas`): tablero, tiempo real, todos los sensores, DTC, freeze frame, Modo 06, mis carros, configuración, ECU/VIN, grabación, aceleración, emisiones, kilometraje, inyectores, service CVT, modo técnico e informe. El escaneo real conecta → 03 → 02 → 06 → 09; sin adaptador, la demo usa `SimulatedTransport` y lo indica en pantalla.
+- La UI v0.3.2 incluye **17 pantallas + menú** (`☰ Todas las pantallas`): tablero, tiempo real, todos los sensores, DTC, freeze frame, Modo 06, mis carros, configuración, ECU/VIN, grabación, aceleración, emisiones, kilometraje, inyectores, service CVT, modo técnico e informe. El escaneo real conecta → 03 → 02 → 06 → 09; sin adaptador, la demo usa `SimulatedTransport` y lo indica en pantalla.
 - Estado real: falta validar en coche con el ELM327 Bluetooth (SPP) y probar la voz en un dispositivo con TTS italiano instalado. El keystore de Silvia está cifrado en los Secrets del repo; el workflow `.github/workflows/release.yml` lo restaura, firma, verifica y publica la APK.
 
 ## Límites
