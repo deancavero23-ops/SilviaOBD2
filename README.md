@@ -6,7 +6,7 @@ Sustituye al borrador `Lince Auto`. La marca pasa a ser **Silvia OBD2**, con esc
 
 ## Estado actual · v0.3.5
 
-- **APK firmada lista para instalar:** [SilviaOBD2-0.3.5.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.5/SilviaOBD2-0.3.5.apk) · Release [`v0.3.5`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.5). SHA-256 `PENDIENTE-CI`.
+- **APK firmada lista para instalar:** [SilviaOBD2-0.3.5.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.5/SilviaOBD2-0.3.5.apk) · Release [`v0.3.5`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.5). SHA-256 `BC1C2C4F805C1AEFDA4F49D7C3ABFB9CC12247B63FE163B1ACE2179D1ACE65EB`.
 - Incluye menú completo de 18 secciones, Bluetooth SPP, BLE y WiFi/TCP reales, Mode 01/02/03/04/06/09, voz Lia, vibración, umbrales, altitud GPS, CSV y bitácora.
 - En v0.3.5 «Todos los sensores» consulta los PID numéricos declarados por la ECU (no solo los básicos), Mode 06 lee valor/mín/máx por MID/TID en varios frame y hay una **demo fuera de rango** en Configuración para ver colores, vibración y voz sin coche. «Sin dato» ya no se resume como «todo correcto».
 - Sin adaptador conectado muestra `Sin adaptador conectado · modo demostración (datos ilustrativos)`: son datos simulados, no un fallo.
@@ -76,8 +76,8 @@ Incluye leer/borrar códigos con confirmación, freeze frame, Modo 06, readiness
 - Idiomas base **es / it / en** en `app/src/main/res/values*/strings.xml`. Los colores ya no conservan el nombre `lince_*`: ahora son `silvia_*`.
 - Icono del usuario en todos los `mipmap-*` y adaptive icon para API 26+.
 - **Repositorio:** `https://github.com/deancavero23-ops/SilviaOBD2` (rama `main`).
-- Compilación verificada en GitHub Actions: `.github/workflows/build.yml` ejecuta los tests y genera el artifact **`SilviaOBD2-demo-debug`** con `app-debug.apk`. La v0.3.4 pasó con el commit `a0abd7e`; la v0.3.5 se publica desde `.github/workflows/release.yml`.
-- **APK firmada publicada:** [SilviaOBD2-0.3.5.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.5/SilviaOBD2-0.3.5.apk) · Release [`v0.3.5`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.5). SHA-256 `PENDIENTE-CI`. Firma verificada con `apksigner` (esquema v2, RSA 2048, certificado `CN=Silvia OBD2`). Instala encima de la v0.3.4: conserva la firma y la bitácora.
+- Compilación verificada en GitHub Actions: `.github/workflows/build.yml` ejecuta los tests y genera el artifact **`SilviaOBD2-demo-debug`** con `app-debug.apk`. La v0.3.4 pasó con el commit `a0abd7e`; la v0.3.5 pasó con el commit `bfe817a` (CI `46114656111`, 28/28 pruebas) y se publica desde `.github/workflows/release.yml`.
+- **APK firmada publicada:** [SilviaOBD2-0.3.5.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.5/SilviaOBD2-0.3.5.apk) · Release [`v0.3.5`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.5). SHA-256 `BC1C2C4F805C1AEFDA4F49D7C3ABFB9CC12247B63FE163B1ACE2179D1ACE65EB`. Firma verificada con `apksigner` (esquema v2, RSA 2048, certificado `CN=Silvia OBD2`). Instala encima de la v0.3.4: conserva la firma y la bitácora.
 - Versión anterior verificada: [SilviaOBD2-0.3.4.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.4/SilviaOBD2-0.3.4.apk) · SHA-256 `6CDBAE3F42453CE85AE553CCD4875DD242E11F0EACC1193E4AF0016CCC93C1D8`.
 - Versión anterior: [SilviaOBD2-0.1.0-demo.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/demo-v0.1/SilviaOBD2-0.1.0-demo.apk) · Release [`demo-v0.1`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/demo-v0.1). SHA-256 `8F89FF6648F63B8D15392587E147C66D28BBE2FA0FBC62474A5062255A2EC56A`.
 - **QR de descarga v0.3.5:** [`assets/qr-descarga-v0.3.5.png`](assets/qr-descarga-v0.3.5.png) (1024×1024, corrección de error `H`, decodificado y verificado con la URL de la Release). Página lista para mostrar/escanear: [`descargar.html`](descargar.html).
