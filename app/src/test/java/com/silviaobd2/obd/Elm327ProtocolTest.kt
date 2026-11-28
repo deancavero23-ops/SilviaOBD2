@@ -57,8 +57,20 @@ class Elm327ProtocolTest {
         assertEquals(3, informe.dtcs.size)
         assertEquals("3N1AB6AP0BL123456", informe.vin)
         assertEquals("BE1FA813", informe.pids)
+        assertTrue(informe.pidInfo!!.refrigeranteSoportado)
+        assertTrue(informe.pidInfo!!.detalle.contains("05 Refrigerante"))
         assertTrue(informe.readiness!!.contains("MIL OFF"))
         assertFalse(transporte.isConnected)
+    }
+
+    @Test
+    fun readPidInfoDescubreRangosSinInventarLosQueNoResponden() {
+        val info = protocolo().readPidInfo()!!
+        assertEquals("BE1FA813", info.mascara01)
+        assertTrue(info.soportados.contains(0x05))
+        assertTrue(info.soportados.contains(0x0C))
+        assertFalse(info.soportados.contains(0x2F))
+        assertFalse(info.soportados.any { it >= 0x21 })
     }
 
     @Test

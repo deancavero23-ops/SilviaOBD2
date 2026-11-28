@@ -235,4 +235,20 @@ Asistente manual: seguir orden de encendido del fabricante.</string>
     <string name="nivel_aviso">precaución</string>
     <string name="nivel_critico">crítico</string>
     <string name="nivel_sin_dato">sin dato</string>
+    <string name="label_capacidades">Lo que tu ECU reporta</string>
+    <string name="label_sensores_ecu">Sensores declarados por la ECU (Mode 01): %1$s</string>
+    <string name="label_coolant_check">Refrigerante (0105): %1$s · según 0100: %2$s</string>
+    <string name="pid_si">soportado</string>
+    <string name="pid_no">no soportado</string>
+    <string name="pid_sin_confirmar">sin confirmar</string>
+    <string name="note_coolant">Si 0105 figura como soportado pero no aparece el valor, escanea de nuevo con BLE y Car Scanner cerrado. Si no figura, tu ECU no expone la temperatura por OBD estándar y Silvia no puede inventarla.</string>
+    <string name="label_ac_check">Aire acondicionado: sin dato en esta ECU</string>
+    <string name="note_ac">El A/C no tiene PID OBD estándar: vive en la ECU de carrocería o HVAC. Solo se lee con escáner del fabricante o un PID personalizado con cabecera. Si no enfría, revisa relé, compresor y gas con multímetro y manómetro.</string>
+    <string name="label_bobinas_check">Bobinas 1 a 4: sin dato en esta ECU</string>
+    <string name="label_inyectores_check">Inyectores 1 a 4: sin dato en esta ECU</string>
+    <string name="note_bobinas">OBD no entrega voltaje de bobina ni corriente de inyector por cilindro. Para comprobar los 4: lámpara de fase o noid en cada conector, osciloscopio en la señal de disparo, o escáner bidireccional (CONSULT, Launch, Autel) para prueba de inyectores. Silvia nunca corta inyectores.</string>
+    <string name="iny_misfire_title">Fallo de encendido por cilindro (Mode 06)</string>
+    <string name="iny_dtc_title">Códigos de encendido y mezcla</string>
+    <string name="note_iny_seguridad">No desconectes inyectores con el motor caliente ni durante mucho tiempo: puedes dañar el catalizador. La prueba general es solo lectura y el asistente manual es una guía, nunca una orden electrónica.</string>
+    <string name="btn_sensores">Ver todos los sensores</string>
 </resources>

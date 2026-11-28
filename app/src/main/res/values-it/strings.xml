@@ -235,4 +235,20 @@ Procedura manuale: seguire l’ordine di accensione del costruttore.</string>
     <string name="nivel_aviso">attenzione</string>
     <string name="nivel_critico">critico</string>
     <string name="nivel_sin_dato">nessun dato</string>
+    <string name="label_capacidades">Cio che la ECU riporta</string>
+    <string name="label_sensores_ecu">Sensori dichiarati dalla ECU (Mode 01): %1$s</string>
+    <string name="label_coolant_check">Liquido refrigerante (0105): %1$s · secondo 0100: %2$s</string>
+    <string name="pid_si">supportato</string>
+    <string name="pid_no">non supportato</string>
+    <string name="pid_sin_confirmar">non confermato</string>
+    <string name="note_coolant">Se 0105 risulta supportato ma non compare il valore, ripeti la scansione via BLE con Car Scanner chiuso. Se non risulta, la ECU non espone la temperatura tramite OBD standard e Silvia non la inventa.</string>
+    <string name="label_ac_check">Aria condizionata: nessun dato in questa ECU</string>
+    <string name="note_ac">L aria condizionata non ha un PID OBD standard: risiede nella ECU carrozzeria o HVAC. Serve uno scanner del costruttore o un PID personalizzato con header. Se non raffredda, controlla relè, compressore e carica con multimetro e manometri.</string>
+    <string name="label_bobinas_check">Bobine 1 a 4: nessun dato in questa ECU</string>
+    <string name="label_inyectores_check">Iniettori 1 a 4: nessun dato in questa ECU</string>
+    <string name="note_bobinas">L OBD non fornisce tensione delle bobine ne corrente degli iniettori per cilindro. Per verificare i 4: lampada di fase o noid su ogni connettore, oscilloscopio sul segnale di comando, oppure scanner bidirezionale (CONSULT, Launch, Autel) per il test iniettori. Silvia non taglia mai gli iniettori.</string>
+    <string name="iny_misfire_title">Conteggio misfire per cilindro (Mode 06)</string>
+    <string name="iny_dtc_title">Codici di accensione e miscela</string>
+    <string name="note_iny_seguridad">Non scollegare gli iniettori a motore caldo o per molto tempo: puoi danneggiare il catalizzatore. Il test generale e solo lettura e l assistente manuale e una guida, mai un comando elettronico.</string>
+    <string name="btn_sensores">Vedi tutti i sensori</string>
 </resources>

@@ -104,9 +104,39 @@ class Elm327Protocol(private val transport: ObdTransport) {
     }
 
     /** PIDs soportados en el rango 01-20, según Mode 01 PID 00. */
-    fun readSupportedPids(): String? {
-        val hex = normalizar(send("0100"))
-        val i = hex.indexOf("4100")
+    fun readSupportedPids(): String? = readPidMask("0100")
+
+    /**
+     * Descubre rangos 01-20, 21-40, 41-60 y 61-80 con 0100/0120/0140/0160.
+     * Si un rango no responde se omite; nunca se asume que existe un PID.
+     */
+    fun readPidInfo(): PidInfo? {
+        val rangos = listOf(
+            "0100" to 0x01,
+            "0120" to 0x21,
+            "0140" to 0x41,
+            "0160" to 0x61
+        )
+        val soportados = mutableListOf<Int>()
+        var primera: String? = null
+        for ((comando, inicio) in rangos) {
+            val mascara = readPidMask(comando) ?: continue
+            if (primera == null) primera = mascara
+            soportados.addAll(PidCatalog.decode(mascara, inicio))
+        }
+        val mascara = primera ?: return null
+        return PidInfo(
+            mascara01 = mascara,
+            soportados = soportados.sorted().distinct(),
+            detalle = PidCatalog.resumen(soportados),
+            refrigeranteSoportado = PidCatalog.soporta(0x05, soportados)
+        )
+    }
+
+    private fun readPidMask(comando: String): String? {
+        val hex = normalizar(send(comando))
+        val marca = "41" + comando.substring(2)
+        val i = hex.indexOf(marca)
         if (i < 0 || i + 12 > hex.length) return null
         val mascara = hex.substring(i + 4, i + 12)
         return if (mascara.all { it == '0' }) null else mascara
@@ -140,8 +170,9 @@ class Elm327Protocol(private val transport: ObdTransport) {
             val mode06 = readMode06()
             val vin = readVin()
             val pids = try { readSupportedPids() } catch (e: Exception) { null }
+            val pidInfo = try { readPidInfo() } catch (e: Exception) { null }
             val readiness = try { readReadiness() } catch (e: Exception) { null }
-            return DiagnosticReport(dtcs, freeze, mode06, vin, pids, readiness)
+            return DiagnosticReport(dtcs, freeze, mode06, vin, pids, readiness, pidInfo)
         } finally {
             if (closeTransport) transport.close()
         }

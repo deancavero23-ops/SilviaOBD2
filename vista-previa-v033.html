@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silvia OBD2 · demo completa v0.3.3</title>
+<style>
+  :root{
+    --bg:#0B0B0C; --panel:#141518; --green:#39FF14; --amber:#FFD400;
+    --red:#FF2D2D; --grey:#9AA0A6; --white:#FFFFFF; --line:#2a2c31;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--white);
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+  .wrap{max-width:1180px;margin:0 auto}
+  header{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+  h1{font-size:26px;color:var(--green);margin:0;letter-spacing:.5px}
+  .sub{color:var(--grey);font-size:13px;margin-top:4px}
+  .banner{background:#1c1a12;border:1px solid var(--amber);color:var(--amber);
+          border-radius:10px;padding:10px 12px;font-size:12px;margin:12px 0 18px}
+  nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+  nav a{color:var(--grey);text-decoration:none;font-size:11px;border:1px solid var(--line);
+        border-radius:20px;padding:6px 10px;background:var(--panel)}
+  nav a:hover{color:var(--green);border-color:var(--green)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+        padding:14px 16px 16px;break-inside:avoid}
+  .card h2{font-size:15px;color:var(--green);margin:0 0 10px;display:flex;gap:8px;align-items:center}
+  .num{background:var(--green);color:var(--bg);border-radius:6px;
+       font-size:11px;padding:2px 7px;font-weight:800}
+  .row{display:flex;justify-content:space-between;gap:10px;font-size:12px;
+       padding:3px 0;border-bottom:1px dashed #23252a}
+  .row:last-child{border-bottom:0}
+  .row span:first-child{color:var(--grey)}
+  .mono{font-family:"Courier New",ui-monospace,monospace;letter-spacing:.4px}
+  .g{color:var(--green)} .a{color:var(--amber)} .r{color:var(--red)} .x{color:var(--grey)}
+  .notice{font-size:11px;color:var(--grey);line-height:1.5;margin-top:10px;
+          border-top:1px solid var(--line);padding-top:8px}
+  .hero{text-align:center;border:2px solid var(--grey);border-radius:12px;padding:10px;margin-bottom:10px}
+  .hero .big{font-family:"Courier New",monospace;font-size:52px;font-weight:800;
+             line-height:1;letter-spacing:4px;color:var(--green)}
+  .gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .gauge{border:1px solid var(--grey);border-radius:9px;padding:6px 2px;text-align:center}
+  .gauge b{display:block;font-family:"Courier New",monospace;font-size:17px;margin:4px 0 2px}
+  .gauge small{color:var(--grey);font-size:9px;display:block}
+  .btn{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:8px;
+       padding:6px 9px;margin:3px 3px 0 0;color:var(--white)}
+  .btn.on{background:var(--green);color:var(--bg);border-color:var(--green);font-weight:700}
+  .btn.warn{background:var(--amber);color:var(--bg);border-color:var(--amber);font-weight:700}
+  .btn.off{color:var(--grey)}
+  .bar{font-family:"Courier New",monospace;letter-spacing:2px;font-size:12px}
+  .pill{font-size:10px;border-radius:12px;padding:2px 7px;border:1px solid var(--line)}
+  footer{margin-top:22px;color:var(--grey);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+  @media(max-width:600px){.gauges{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>SILVIA OBD2 · v0.3.3</h1>
+  <div class="sub">Diagnóstico OBD2 universal · no afiliado a Nissan · demo de las 18 secciones</div>
+</header>
+<div class="banner">VISTA PREVIA ILUSTRATIVA · Todos los números son de demostración. En el teléfono los escribe el ELM327 en vivo y marcan <span class="g">OBD</span> / <span class="x">CALC</span> / <span class="x">GPS</span>. Lo que tu ECU no expone dice <span class="x">sin dato en esta ECU</span>.</div>
+
+<nav>
+  <a href="#s1">1 Tablero</a><a href="#s2">2 Tiempo real</a><a href="#s3">3 Sensores</a>
+  <a href="#s4">4 DTC</a><a href="#s5">5 Freeze</a><a href="#s6">6 Mode06</a>
+  <a href="#s7">7 Mis carros</a><a href="#s8">8 Config</a><a href="#s9">9 ECU/VIN</a>
+  <a href="#s10">10 Grabación</a><a href="#s11">11 Aceleración</a><a href="#s12">12 Emisiones</a>
+  <a href="#s13">13 Kilometraje</a><a href="#s14">14 Inyectores</a><a href="#s15">15 Service CVT</a>
+  <a href="#s16">16 Técnico</a><a href="#s17">17 Informe</a><a href="#s18">18 Menú</a>
+</nav>
+
+<div class="grid">
+
+<section class="card" id="s1">
+  <h2><span class="num">1</span> Tablero digital</h2>
+  <div class="hero">
+    <div style="font-size:10px;color:var(--grey);letter-spacing:1px">VELOCIDAD</div>
+    <div class="big">064</div>
+    <div style="font-size:10px;color:var(--grey);letter-spacing:2px">KM/H</div>
+  </div>
+  <div style="text-align:center;font-size:11px;color:var(--grey);margin-bottom:8px">Origen: BLE · Lectura real activa · BLE</div>
+  <div class="gauges">
+    <div class="gauge"><small>RPM</small><b class="g">2140</b><small>rpm</small></div>
+    <div class="gauge"><small>Agua</small><b class="g">088</b><small>°C</small></div>
+    <div class="gauge"><small>Voltaje</small><b class="g">14,1</b><small>V</small></div>
+    <div class="gauge"><small>Nivel</small><b class="g">045</b><small>%</small></div>
+    <div class="gauge"><small>Carga</small><b class="g">031</b><small>%</small></div>
+    <div class="gauge"><small>TPS</small><b class="g">021</b><small>%</small></div>
+    <div class="gauge"><small>MAF</small><b class="g">4,8</b><small>g/s</small></div>
+    <div class="gauge"><small>Caudal</small><b class="g">007</b><small>L/h</small></div>
+  </div>
+  <div class="row"><span>RPM</span><span class="bar g">▰▰▰▱▱▱▱▱▱▱</span></div>
+  <div class="row"><span>Combustible</span><span class="bar g">▰▰▰▰▰▱▱▱▱▱</span></div>
+  <div class="row"><span>Temperatura</span><span class="bar a">▰▰▰▱▱▱▱▱▱▱</span></div>
+  <div class="notice">Conectado · ELM327 · Nissan Sentra 2011 · MR20DE provisional · CVT JF011E</div>
+</section>
+
+<section class="card" id="s2">
+  <h2><span class="num">2</span> Tiempo real · color por métrica</h2>
+  <div style="font-size:11px;color:var(--grey);margin-bottom:6px">Origen: BLE · aviso: POSIBLE FALLA: LTFT B1 +15,6 %</div>
+  <div class="row"><span>RPM · OBD</span><span class="mono g">2.140 rpm · normal</span></div>
+  <div class="row"><span>Velocidad · OBD</span><span class="mono g">64 km/h · normal</span></div>
+  <div class="row"><span>Carga · OBD</span><span class="mono g">31 % · normal</span></div>
+  <div class="row"><span>Agua · OBD</span><span class="mono g">88 °C · normal</span></div>
+  <div class="row"><span>STFT B1 · OBD</span><span class="mono g">+6,3 % · normal</span></div>
+  <div class="row"><span>LTFT B1 · OBD</span><span class="mono a">+15,6 % · precaución</span></div>
+  <div class="row"><span>TPS · OBD</span><span class="mono g">21 % · normal</span></div>
+  <div class="row"><span>Nivel · OBD</span><span class="mono g">45 % · normal</span></div>
+  <div class="row"><span>ECU · OBD</span><span class="mono g">14,1 V · normal</span></div>
+  <div class="row"><span>MAF · OBD</span><span class="mono g">4,8 g/s · normal</span></div>
+  <div class="row"><span>O2 B1S1 · OBD</span><span class="mono g">0,21 V · normal</span></div>
+  <div class="row"><span>Caudal · OBD</span><span class="mono g">7,00 L/h · normal</span></div>
+  <div class="row"><span>Aceite motor · OBD</span><span class="mono g">86 °C · normal</span></div>
+  <div class="row"><span>Odómetro OBD · OBD</span><span class="mono x">71996,0 km · sin dato</span></div>
+  <div class="row"><span>Potencia (MAF) · CALC</span><span class="mono x">4,0 kW · sin dato</span></div>
+  <div class="row"><span>ATF CVT · OBD</span><span class="mono x">sin dato en esta ECU</span></div>
+  <div class="row"><span>Altitud · GPS</span><span class="mono x">sin dato en esta ECU</span></div>
+  <div style="margin-top:8px">
+    <span class="btn on">Actualización automática · ON</span>
+    <span class="btn">Frecuencia: 2 Hz</span>
+  </div>
+  <div class="notice">Gris = sin dato · verde = OK · amarillo = preventivo · rojo = crítico</div>
+</section>
+
+<section class="card" id="s3">
+  <h2><span class="num">3</span> Todos los sensores</h2>
+  <div style="font-size:11px;color:var(--grey)">Origen: SIMULADO · 18 métricas etiquetadas</div>
+  <div class="row"><span>rpm</span><span class="mono g">2140 rpm &nbsp; OBD · normal</span></div>
+  <div class="row"><span>coolant</span><span class="mono g">88 °C &nbsp; OBD · normal</span></div>
+  <div class="row"><span>voltage</span><span class="mono g">14,1 V &nbsp; OBD · normal</span></div>
+  <div class="row"><span>aceite</span><span class="mono g">86 °C &nbsp; OBD · normal</span></div>
+  <div class="row"><span>odometro</span><span class="mono x">71996,0 km &nbsp; OBD · sin dato</span></div>
+  <div class="row"><span>power</span><span class="mono x">4,0 kW &nbsp; CALC · sin dato</span></div>
+  <div class="row"><span>atf</span><span class="mono x">sin dato en esta ECU</span></div>
+  <div class="notice">OBD = ECU · CALC = calculado · GPS = ubicación. La lista completa incluye también load, stft, ltft, tps, fuel, maf, o2, fuelrate y altitud.</div>
+</section>
+
+<section class="card" id="s4">
+  <h2><span class="num">4</span> Fallas DTC</h2>
+  <div class="row"><span>Estado</span><span class="g">Escaneo completado · Borrado OK</span></div>
+  <div class="row"><span>Códigos tras borrar</span><span class="mono g">0 · sin DTC en memoria</span></div>
+  <div class="row"><span>Confirmación mostrada</span><span>¿Borrar P0301 · P0171 · P0455? → se ejecutó Mode 04 y se relleyó Mode 03</span></div>
+  <div style="margin-top:8px"><span class="btn">Escanear con Bluetooth</span><span class="btn off">Escanear demo</span><span class="btn warn">Borrar DTC</span><span class="btn">Ver bitácora</span></div>
+  <div class="notice">Bitácora local: 28/11 05:02 · Borrar DTC · P0301, P0171, P0455 → OK. Ya no se dejan códigos de demo a la vista.</div>
+</section>
+
+<section class="card" id="s5">
+  <h2><span class="num">5</span> Datos congelados</h2>
+  <div class="row"><span>RPM</span><span class="mono g">2140 rpm</span></div>
+  <div class="row"><span>Velocidad</span><span class="mono g">64 km/h</span></div>
+  <div class="row"><span>Agua</span><span class="mono g">88 °C</span></div>
+  <div class="row"><span>Carga</span><span class="mono g">38 %</span></div>
+  <div class="row"><span>TPS</span><span class="mono g">21 %</span></div>
+  <div class="row"><span>Nivel</span><span class="mono g">45 %</span></div>
+  <div class="row"><span>ECU</span><span class="mono g">14,1 V</span></div>
+  <div class="notice">Son datos del frame congelado en el momento del DTC, no valores en vivo.</div>
+</section>
+
+<section class="card" id="s6">
+  <h2><span class="num">6</span> Monitores $06</h2>
+  <div class="row"><span>MID 1 · TID 1</span><span class="mono">42</span></div>
+  <div class="row"><span>MID 1 · TID 2</span><span class="mono">0</span></div>
+  <div class="row"><span>MID 1 · TID 3</span><span class="mono">0</span></div>
+  <div class="row"><span>MID 1 · TID 4</span><span class="mono">1</span></div>
+  <div class="row"><span>MID 2 · TID 1</span><span class="mono">0</span></div>
+  <div class="notice">Resultados de monitores de emisiones (misfire, O2, cat, EVAP). No son sensores en tiempo real.</div>
+</section>
+
+<section class="card" id="s7">
+  <h2><span class="num">7</span> Mis carros</h2>
+  <div class="row"><span>Perfil elegido</span><span class="g">Nissan Sentra 2011 · MR20DE</span></div>
+  <div class="row"><span>Motor</span><span>MR20DE provisional · 2.0 16V</span></div>
+  <div class="row"><span>Caja</span><span>JATCO JF011E / RE0F10A</span></div>
+  <div class="row"><span>VIN</span><span class="mono g">3N1AB6AP0BL123456</span></div>
+  <div class="row"><span>Intervalos</span><span>Aceite 10.000 km · ATF 60.000 km / 60 meses</span></div>
+  <div class="notice">El código exacto de motor sigue pendiente de cotejo con la ECU. Solo lectura OBD/CAN · sin alta tensión · sin airbags/SRS.</div>
+</section>
+
+<section class="card" id="s8">
+  <h2><span class="num">8</span> Configuración</h2>
+  <div style="font-size:11px;color:var(--grey)">Idioma de la app</div>
+  <div><span class="btn on">✓ Español</span><span class="btn">English</span><span class="btn">Italiano</span></div>
+  <div style="font-size:11px;color:var(--grey);margin-top:8px">Modelo del carro (referencia)</div>
+  <div><span class="btn on">✓ Nissan Sentra MR20DE</span><span class="btn">Gasolina genérico</span><span class="btn">Otro · manual</span></div>
+  <div style="font-size:11px;color:var(--grey);margin-top:8px">Tipo de conexión</div>
+  <div><span class="btn on">✓ Auto</span><span class="btn">SPP</span><span class="btn">BLE</span><span class="btn">WiFi</span></div>
+  <div style="font-size:11px;color:var(--grey);margin-top:8px">Umbrales configurables</div>
+  <div class="row"><span>RPM aviso / crítico</span><span class="mono">4.500 / 6.000 rpm</span></div>
+  <div class="row"><span>Agua aviso / crítico</span><span class="mono">100 / 110 °C</span></div>
+  <div class="row"><span>Voltaje aviso / crítico</span><span class="mono">12,5 / 11,5 V</span></div>
+  <div class="row"><span>Trims aviso / crítico</span><span class="mono">±10 / ±20 %</span></div>
+  <div class="notice">Voz femenina del idioma elegido (Lia en italiano), sin leer emoji. GPS para altitud. Auto prueba SPP → BLE → WiFi.</div>
+</section>
+
+<section class="card" id="s9">
+  <h2><span class="num">9</span> ECU / VIN</h2>
+  <div class="row"><span>VIN</span><span class="mono g">3N1AB6AP0BL123456</span></div>
+  <div class="row"><span>PID soportados</span><span class="mono g">BE1FA813</span></div>
+  <div class="row"><span>Readiness</span><span class="mono g">MIL OFF · DTC confirmados 0 · readiness C000 / 0000</span></div>
+  <div class="row"><span>Perfil</span><span>MR20DE provisional · 2.0 16V</span></div>
+  <div style="margin-top:8px"><span class="btn on">Escanear con Bluetooth</span></div>
+  <div class="notice">PID 0100 y 0101 son estándar J1979. Si el adaptador no responde, muestran «sin dato en esta ECU».</div>
+</section>
+
+<section class="card" id="s10">
+  <h2><span class="num">10</span> Grabación</h2>
+  <div class="row"><span>Estado</span><span class="x">Grabar / detener</span></div>
+  <div class="row"><span>Registros guardados</span><span class="mono">0</span></div>
+  <div class="row"><span>Archivo</span><span class="x">sin ruta</span></div>
+  <div style="margin-top:8px"><span class="btn on">Grabar / detener</span></div>
+  <div class="notice">Se guarda en almacenamiento privado de la app; no se envía a ningún servidor.</div>
+</section>
+
+<section class="card" id="s11">
+  <h2><span class="num">11</span> Aceleración</h2>
+  <div class="row"><span>Velocidad actual</span><span class="mono g">64 km/h</span></div>
+  <div class="row"><span>0-100 km/h</span><span class="x">cronómetro disponible con datos reales</span></div>
+  <div class="notice">Solo lectura OBD/CAN · sin alta tensión · sin airbags/SRS · odómetro intacto.</div>
+</section>
+
+<section class="card" id="s12">
+  <h2><span class="num">12</span> Emisiones</h2>
+  <div class="row"><span>PID soportados</span><span class="mono g">BE1FA813</span></div>
+  <div class="row"><span>Readiness</span><span class="mono g">MIL OFF · DTC 0 · C000 / 0000</span></div>
+  <div style="font-size:11px;color:var(--amber);margin-top:8px">Resultados Mode 06</div>
+  <div class="row"><span>MID 1 · TID 1</span><span class="mono">42</span></div>
+  <div class="row"><span>MID 1 · TID 4</span><span class="mono">1</span></div>
+  <div class="notice">Antes esta pantalla quedaba vacía. Ahora muestra PID 0100, readiness 0101 y Mode 06. No es un test oficial de emisiones.</div>
+</section>
+
+<section class="card" id="s13">
+  <h2><span class="num">13</span> Kilometraje</h2>
+  <div class="row"><span>VIN</span><span class="mono">3N1AB6AP0BL123456</span></div>
+  <div class="row"><span>Odómetro OBD (01A6)</span><span class="mono g">71996,0 km</span></div>
+  <div class="row"><span>Km actuales del cuadro</span><span class="mono g">71.996 km</span></div>
+  <div class="row"><span>Km del último cambio</span><span class="mono">62.000 km</span></div>
+  <div class="row"><span>Fecha del último cambio</span><span class="mono">2025-11-28</span></div>
+  <div class="row"><span>Km para próximo cambio</span><span class="mono a">50.004 km</span></div>
+  <div class="row"><span>Meses para próximo cambio</span><span class="mono a">47 meses</span></div>
+  <div style="margin-top:8px"><span class="btn">Guardar kilometraje</span><span class="btn">Guardar último cambio</span><span class="btn warn">Registrar cambio</span></div>
+  <div class="notice">Solo cotejo de lecturas. Si 01A6 no existe en tu ECU, ese campo dice «sin dato en esta ECU» y se usa la entrada manual. Nunca escribe el odómetro.</div>
+</section>
+
+<section class="card" id="s14">
+  <h2><span class="num">14</span> Inyectores</h2>
+  <div class="row"><span>Prueba general</span><span class="x">sin dato en esta ECU</span></div>
+  <div class="row"><span>Asistente manual</span><span>seguir orden de encendido del fabricante</span></div>
+  <div class="notice">Nunca corte electrónico por ELM327. Si hay Mode 06 de misfire, se lista por cilindro para comparar.</div>
+</section>
+
+<section class="card" id="s15">
+  <h2><span class="num">15</span> Service CVT</h2>
+  <div class="row"><span>ATF CVT</span><span class="mono x">sin dato en esta ECU</span></div>
+  <div class="row"><span>Aceite motor (015C)</span><span class="mono g">86 °C</span></div>
+  <div class="row"><span>Intervalo referencia</span><span>Aceite 10.000 km · ATF 60.000 km / 60 meses</span></div>
+  <div class="row"><span>Km para próximo cambio</span><span class="mono a">50.004 km</span></div>
+  <div class="row"><span>Meses para próximo cambio</span><span class="mono a">47 meses</span></div>
+  <div style="margin-top:8px"><span class="btn on">Registrar cambio (bitácora local)</span><span class="btn">Guardar kilometraje</span></div>
+  <div class="notice">Esto reinicia solo el recordatorio en Silvia: no escribe la ECU, no cambia el odómetro y no hace reset de adaptaciones de la TCM. Para ATF real hace falta un PID propietario de Nissan/JATCO.</div>
+</section>
+
+<section class="card" id="s16">
+  <h2><span class="num">16</span> Modo técnico</h2>
+  <div class="row"><span>Código</span><span class="mono x">sin dato en esta ECU</span></div>
+  <div class="row"><span>Causa probable</span><span>encendido, mezcla o admisión según PID en vivo</span></div>
+  <div class="row"><span>Pasos</span><span>confirmar DTC → freeze frame → Mode 06 → trims y MAF → bujías/bobina</span></div>
+  <div class="row"><span>Esquema</span><span>batería → ECU → bobina → bujía → cilindro</span></div>
+  <div class="notice">Recomendación: no borrar hasta corregir la causa; registrar en bitácora.</div>
+</section>
+
+<section class="card" id="s17">
+  <h2><span class="num">17</span> Informe PDF</h2>
+  <div class="row"><span>Título</span><span>Silvia OBD2 · informe de diagnóstico</span></div>
+  <div class="row"><span>Códigos</span><span class="x">0 tras borrado</span></div>
+  <div class="row"><span>VIN</span><span class="mono">3N1AB6AP0BL123456</span></div>
+  <div class="row"><span>Freeze frame</span><span>RPM 2140 · 64 km/h · agua 88 °C</span></div>
+  <div class="row"><span>Mode 06</span><span>5 resultados</span></div>
+  <div class="row"><span>Bitácora</span><span>1 registro local</span></div>
+  <div style="margin-top:8px"><span class="btn on">Compartir informe</span><span class="btn">Ver / ocultar bitácora</span></div>
+</section>
+
+<section class="card" id="s18">
+  <h2><span class="num">18</span> Todas las pantallas</h2>
+  <div class="mono" style="font-size:11px;line-height:1.7">
+    1. Tablero digital · 2. Tiempo real · 3. Todos los sensores<br>
+    4. Fallas DTC · 5. Datos congelados · 6. Monitores $06<br>
+    7. Mis carros · 8. Configuración · 9. ECU/VIN<br>
+    10. Grabación · 11. Aceleración · 12. Emisiones<br>
+    13. Kilometraje · 14. Inyectores · 15. Service CVT<br>
+    16. Modo técnico · 17. Informe PDF
+  </div>
+  <div class="notice">17 pantallas + menú = 18 secciones. Botón verde «☰ Todas las pantallas» siempre disponible.</div>
+</section>
+
+</div>
+
+<footer>
+  <b>Lo que sí está cargado:</b> PID individuales, colores por métrica, 015C aceite, 01A6 odómetro si existe, readiness/PIDs/Mode 06, borrado con relectura, selector de modelo, kilometraje manual y recordatorio local de service.<br>
+  <b>Lo que sigue dependiendo del coche:</b> ATF real de la CVT (PID propietario), reset de adaptaciones TCM (rutina del fabricante) y odómetro del cuadro si la ECU no da 01A6.
+</footer>
+</div>
+</body>
+</html>

@@ -22,13 +22,22 @@ data class Mode06Result(
     val value: Int
 )
 
+/** Capacidades reales declaradas por la ECU en Mode 01 PID 00/20/40/60. */
+data class PidInfo(
+    val mascara01: String,
+    val soportados: List<Int>,
+    val detalle: String,
+    val refrigeranteSoportado: Boolean
+)
+
 data class DiagnosticReport(
     val dtcs: List<Dtc>,
     val freezeFrame: FreezeFrame?,
     val mode06: List<Mode06Result>,
     val vin: String? = null,
     val pids: String? = null,
-    val readiness: String? = null
+    val readiness: String? = null,
+    val pidInfo: PidInfo? = null
 )
 
 data class VehicleProfile(

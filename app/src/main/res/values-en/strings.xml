@@ -235,4 +235,20 @@ Manual assistant: follow the manufacturer firing order.</string>
     <string name="nivel_aviso">caution</string>
     <string name="nivel_critico">critical</string>
     <string name="nivel_sin_dato">no data</string>
+    <string name="label_capacidades">What your ECU reports</string>
+    <string name="label_sensores_ecu">Sensors declared by the ECU (Mode 01): %1$s</string>
+    <string name="label_coolant_check">Coolant (0105): %1$s · per 0100: %2$s</string>
+    <string name="pid_si">supported</string>
+    <string name="pid_no">not supported</string>
+    <string name="pid_sin_confirmar">not confirmed</string>
+    <string name="note_coolant">If 0105 is listed as supported but has no value, scan again over BLE with Car Scanner closed. If it is not listed, your ECU does not expose coolant temperature through standard OBD and Silvia will not invent it.</string>
+    <string name="label_ac_check">Air conditioning: no data in this ECU</string>
+    <string name="note_ac">A/C has no standard OBD PID: it lives in the body or HVAC module. It needs a manufacturer scanner or a custom PID with a header. If it does not cool, check relay, compressor and charge with a multimeter and gauges.</string>
+    <string name="label_bobinas_check">Coils 1 to 4: no data in this ECU</string>
+    <string name="label_inyectores_check">Injectors 1 to 4: no data in this ECU</string>
+    <string name="note_bobinas">OBD does not provide coil voltage or injector current per cylinder. To check all four: a noid or test light at each connector, an oscilloscope on the trigger signal, or a bidirectional scanner (CONSULT, Launch, Autel) for an injector test. Silvia never cuts injectors.</string>
+    <string name="iny_misfire_title">Misfire count by cylinder (Mode 06)</string>
+    <string name="iny_dtc_title">Ignition and mixture codes</string>
+    <string name="note_iny_seguridad">Do not disconnect injectors on a hot engine or for long: you can damage the catalytic converter. The general test is read-only and the manual assistant is a guide, never an electronic command.</string>
+    <string name="btn_sensores">View all sensors</string>
 </resources>

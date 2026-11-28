@@ -46,6 +46,7 @@ import com.silviaobd2.obd.Elm327Protocol
 import com.silviaobd2.obd.Garages
 import com.silviaobd2.obd.GarageProfile
 import com.silviaobd2.obd.LiveSnapshot
+import com.silviaobd2.obd.PidCatalog
 import com.silviaobd2.obd.Mode01Reader
 import com.silviaobd2.obd.ObdException
 import com.silviaobd2.obd.ObdTransport
@@ -646,7 +647,12 @@ class MainActivity : Activity() {
             actualizarFilasMetricas(filas, contenedorFilas, snap, true)
         }
         agregar(s("legend_fuentes"), 12f, gris, top = 10)
+        agregar(s("label_ac_check"), 12f, amarillo, top = 10)
+        agregar(s("label_bobinas_check"), 12f, amarillo, top = 4)
+        agregar(s("label_inyectores_check"), 12f, amarillo, top = 4)
         agregar(s("note_colores"), 11f, gris, top = 6)
+        agregar(s("note_ac"), 11f, gris, top = 6)
+        agregar(s("note_bobinas"), 11f, gris, top = 6)
     }
 
     private fun pantallaDtc() {
@@ -890,11 +896,27 @@ class MainActivity : Activity() {
 
     private fun pantallaEcu() {
         val informe = ultimoInforme
-        agregar("${s("label_vin")}: ${informe?.vin ?: LiveSnapshot.SIN_DATO}", 15f, verde, true, 12)
-        agregar("${s("label_pids")}: ${informe?.pids ?: LiveSnapshot.SIN_DATO}", 13f, blanco, top = 10)
-        agregar("${s("label_readiness")}: ${informe?.readiness ?: LiveSnapshot.SIN_DATO}", 13f, gris, top = 8)
-        agregar(s("label_perfil_short") + " " + garaje().motor, 13f, amarillo, top = 8)
-        agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
+        agregar(s("label_capacidades"), 15f, verde, true, 12)
+        agregar("${s("label_vin")}: ${informe?.vin ?: LiveSnapshot.SIN_DATO}", 14f, blanco, top = 10)
+        agregar("${s("label_pids")}: ${informe?.pids ?: LiveSnapshot.SIN_DATO}", 13f, blanco, top = 8)
+        agregar("${s("label_readiness")}: ${informe?.readiness ?: LiveSnapshot.SIN_DATO}", 13f, gris, top = 6)
+
+        agregar(s("label_sensores_ecu", sensoresSoportados()), 13f, verde, true, 14)
+        val sensores = agregar(sensoresSoportados(), 12f, blanco, top = 6)
+        sensores.typeface = Typeface.MONOSPACE
+        agregar(
+            s("label_coolant_check", metrica("coolant"), estadoPid(0x05)),
+            14f, amarillo, true, 12
+        )
+        agregar(s("note_coolant"), 11f, gris, top = 6)
+        agregar(s("label_ac_check"), 13f, amarillo, true, 12)
+        agregar(s("note_ac"), 11f, gris, top = 6)
+        agregar(s("label_bobinas_check"), 13f, amarillo, top = 6)
+        agregar(s("label_inyectores_check"), 13f, amarillo, top = 4)
+        agregar(s("note_bobinas"), 11f, gris, top = 6)
+        agregar(s("label_perfil_short") + " " + garaje().motor, 12f, gris, top = 10)
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, verde, fondo, 12)
+        agregarBoton(s("btn_sensores"), { mostrarPantalla("sensores") }, top = 8)
     }
 
     private fun pantallaGrabacion() {
@@ -927,6 +949,8 @@ class MainActivity : Activity() {
         val informe = ultimoInforme
         agregar("${s("label_pids")}: ${informe?.pids ?: LiveSnapshot.SIN_DATO}", 13f, blanco, top = 10)
         agregar("${s("label_readiness")}: ${informe?.readiness ?: LiveSnapshot.SIN_DATO}", 13f, verde, top = 8)
+        agregar(s("label_coolant_check", metrica("coolant"), estadoPid(0x05)), 13f, amarillo, top = 10)
+        agregar(s("label_sensores_ecu", sensoresSoportados()), 12f, blanco, top = 6)
         agregar(s("label_modo06"), 12f, amarillo, true, 12)
         val texto = if (informe?.mode06?.isEmpty() != false) {
             LiveSnapshot.SIN_DATO
@@ -981,14 +1005,29 @@ class MainActivity : Activity() {
 
     private fun pantallaInyectores() {
         agregar(s("note_inyectores"), 13f, amarillo, top = 12)
+        agregar(s("iny_misfire_title"), 13f, verde, true, 10)
         val cilindros = ultimoInforme?.mode06?.filter { it.mid == 1 && it.tid in 1..4 }.orEmpty()
         val texto = if (cilindros.isEmpty()) {
             s("iny_general", LiveSnapshot.SIN_DATO)
         } else {
             cilindros.joinToString("\n") { s("iny_cilindro", it.tid, it.value) }
         }
-        agregar(texto, 13f, blanco, top = 10)
-        agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
+        val vista = agregar(texto, 13f, blanco, top = 6)
+        vista.typeface = Typeface.MONOSPACE
+
+        val codigos = ultimoInforme?.dtcs?.filter { it.code.startsWith("P03") }.orEmpty()
+        agregar(s("iny_dtc_title"), 13f, verde, true, 12)
+        agregar(
+            codigos.joinToString(" · ") { "${it.code} (${it.description})" }
+                .ifBlank { s("sin_codigos") },
+            12f, if (codigos.isEmpty()) gris else rojo, top = 6
+        )
+
+        agregar(s("label_bobinas_check"), 13f, amarillo, true, 14)
+        agregar(s("label_inyectores_check"), 13f, amarillo, top = 4)
+        agregar(s("note_bobinas"), 11f, gris, top = 6)
+        agregar(s("note_iny_seguridad"), 11f, rojo, top = 8)
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, verde, fondo, 12)
     }
 
     private fun pantallaService() {
@@ -1235,6 +1274,15 @@ class MainActivity : Activity() {
 
     private fun metrica(id: String): String =
         ultimoSnap?.metrics?.firstOrNull { it.id == id }?.value ?: LiveSnapshot.SIN_DATO
+
+    private fun estadoPid(pid: Int): String {
+        val info = ultimoInforme?.pidInfo ?: return s("pid_sin_confirmar")
+        return s(if (PidCatalog.soporta(pid, info.soportados)) "pid_si" else "pid_no")
+    }
+
+    private fun sensoresSoportados(): String =
+        ultimoInforme?.pidInfo?.detalle?.takeIf { it.isNotBlank() }
+            ?: LiveSnapshot.SIN_DATO
 
     private fun pedirTexto(
         titulo: String,
