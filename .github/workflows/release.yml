@@ -63,8 +63,8 @@ jobs:
         run: |
           gradle :app:assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/SilviaOBD2-0.2.4.apk
-          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.2.4.apk
+             app/build/outputs/apk/release/SilviaOBD2-0.3.0.apk
+          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.0.apk
 
       - name: Verificar firma APK
         run: |
@@ -76,18 +76,23 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: SilviaOBD2-v0.2.4-firmada
-          path: app/build/outputs/apk/release/SilviaOBD2-0.2.4.apk
+          name: SilviaOBD2-v0.3.0-firmada
+          path: app/build/outputs/apk/release/SilviaOBD2-0.3.0.apk
 
       - name: Publicar en GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.4
-          name: Silvia OBD2 v0.2.4 (firmada)
+          tag_name: v0.3.0
+          name: Silvia OBD2 v0.3.0 (firmada)
           body: |
             APK firmada con el keystore de Silvia OBD2.
 
-            Correcciones de esta versión:
+            Novedades de esta versión:
+            - Tres transportes reales: Bluetooth SPP, Bluetooth BLE (GATT UART) y WiFi/TCP. Modo Auto prueba los tres en orden.
+            - Configuración tiene botones Auto / SPP / BLE / WiFi, buscador BLE y campos de IP y puerto para el adaptador WiFi.
+            - Diagnóstico de conexión ampliado: modo elegido, WiFi guardado y dispositivos BLE en lista.
+            - Handshake ATZ más tolerante con clones ELM327: se acepta cualquier respuesta no vacía que no sea un error.
+            - Se conservan el selector de idioma y las mejoras de v0.2.4.
             - Selector de idioma en Configuración: Español (predeterminado), English e Italiano. La app ya no depende del idioma del sistema.
             - La lectura en vivo se hace en segundo plano: corrige el diálogo "La app no responde" al conectar el ELM327 Bluetooth.
             - Al elegir el OBD2 en el desplegable ya no salta al car-kit: se conserva la selección por dirección MAC y los dispositivos de audio no aparecen en la lista.
@@ -104,7 +109,7 @@ jobs:
             - Menú de 17 pantallas siempre accesible desde la barra superior.
             - Tablero digital estilo maqueta: velocidad, RPM, marcha, agua, voltaje y barras.
 
-            Incluye 17 pantallas + menú, datos en vivo por Bluetooth SPP, ELM327 Mode 01/02/03/04/06/09,
+            Incluye 17 pantallas + menú, datos en vivo por Bluetooth SPP, BLE o WiFi/TCP, ELM327 Mode 01/02/03/04/06/09,
             voz Lia, vibración, umbrales configurables (1-5 Hz), altitud GPS, grabación CSV y bitácora.
-            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2 o v0.2.3: conserva la firma, se actualiza como una app normal.
-          files: app/build/outputs/apk/release/SilviaOBD2-0.2.4.apk
+            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2, v0.2.3 o v0.2.4: conserva la firma, se actualiza como una app normal.
+          files: app/build/outputs/apk/release/SilviaOBD2-0.3.0.apk

@@ -6,6 +6,8 @@ import android.app.AlertDialog
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanResult
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -21,9 +23,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
+import android.text.InputType
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.AdapterView
+import android.widget.EditText
 import android.widget.ArrayAdapter
 import android.widget.HorizontalScrollView
 import android.widget.Button
@@ -34,6 +38,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.silviaobd2.obd.AlertLevel
 import com.silviaobd2.obd.Bitacora
+import com.silviaobd2.obd.BleElm327Transport
 import com.silviaobd2.obd.BluetoothElm327Transport
 import com.silviaobd2.obd.DiagnosticReport
 import com.silviaobd2.obd.Elm327Protocol
@@ -44,15 +49,18 @@ import com.silviaobd2.obd.ObdTransport
 import com.silviaobd2.obd.Profiles
 import com.silviaobd2.obd.SimulatedTransport
 import com.silviaobd2.obd.UmbralConfig
+import com.silviaobd2.obd.WifiElm327Transport
 import com.silviaobd2.obd.Umbrales
 import com.silviaobd2.voice.VoiceAlerts
 import java.io.File
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
- * Silvia OBD2 v0.2.1: navegación completa (17 pantallas + menú), datos en vivo por
- * Bluetooth SPP cuando el adaptador está conectado y demodata cuando no lo está.
+ * Silvia OBD2 v0.3.0: navegación completa (17 pantallas + menú), datos en vivo por
+ * Bluetooth SPP, Bluetooth BLE o WiFi/TCP, y datos ilustrativos cuando no hay enlace.
  * Toda operación sensible pasa por try/catch y queda registrada en bitácora.
  */
 class MainActivity : Activity() {
@@ -63,6 +71,10 @@ class MainActivity : Activity() {
         private const val IDIOMA_EN = "en"
         private const val IDIOMA_IT = "it"
         private const val PREFS_IDIOMA = "silvia_prefs"
+        private const val MODO_AUTO = "auto"
+        private const val MODO_SPP = "spp"
+        private const val MODO_BLE = "ble"
+        private const val MODO_WIFI = "wifi"
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -72,7 +84,8 @@ class MainActivity : Activity() {
     private var frecuencia = 2
     private var pantalla = "tablero"
     private var modoReal = false
-    private var transporteReal: BluetoothElm327Transport? = null
+    private var transporteReal: ObdTransport? = null
+    private var modoConexion = MODO_AUTO
     private var dispositivos: List<BluetoothDevice> = emptyList()
     private var btSpinner: Spinner? = null
     private var escaneandoBt = false
@@ -82,6 +95,17 @@ class MainActivity : Activity() {
     private val dispositivosVistos = LinkedHashMap<String, BluetoothDevice>()
     private val sppUuids = mutableMapOf<String, Boolean>()
     private val uuidConsultados = mutableSetOf<String>()
+
+    private var bleDevices: List<BluetoothDevice> = emptyList()
+    private var bleSpinner: Spinner? = null
+    private var escaneandoBle = false
+    private var addrBleSeleccionada: String? = null
+    private val nombresBle = mutableMapOf<String, String>()
+
+    private var wifiHost = "192.168.0.10"
+    private var wifiPort = 35000
+    private var wifiHostEdit: EditText? = null
+    private var wifiPortEdit: EditText? = null
 
     private val receptorBt = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -232,6 +256,11 @@ class MainActivity : Activity() {
         bitacora = Bitacora(guardado)
         umbrales = cargarUmbrales(prefs)
         Umbrales.configurar(umbrales)
+        modoConexion = prefs.getString("modo_conexion", MODO_AUTO) ?: MODO_AUTO
+        addrSeleccionada = prefs.getString("spp_mac", null)
+        addrBleSeleccionada = prefs.getString("ble_mac", null)
+        wifiHost = prefs.getString("wifi_host", wifiHost) ?: wifiHost
+        wifiPort = prefs.getInt("wifi_port", wifiPort)
         voz = VoiceAlerts(this)
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
@@ -325,7 +354,7 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             // Si el receptor ya estaba registrado, se reutiliza el existente.
         }
-        actualizarDispositivos()
+        if (modoConexion != MODO_WIFI) actualizarDispositivos(false)
     }
 
     override fun onStop() {
@@ -388,9 +417,14 @@ class MainActivity : Activity() {
     }
 
     private fun mostrarPantalla(id: String) {
+        guardarCamposWifi()
         pantalla = id
         contenedor.removeAllViews()
         actualizador = null
+        btSpinner = null
+        bleSpinner = null
+        wifiHostEdit = null
+        wifiPortEdit = null
 
         agregar(s("screen_$id"), 21f, verde, true, 0)
         if (id != "menu") {
@@ -641,29 +675,109 @@ class MainActivity : Activity() {
         }
         contenedor.addView(filaIdioma, lp(8))
 
-        agregar(s("bt_hint"), 13f, gris, top = 12)
-        agregarBoton(s("btn_diag_bt"), { mostrarDiagnosticoBt() }, gris, blanco, 8)
-        contenedor.addView(spinnerDispositivos(), lp(10))
-        agregarBoton(
-            s("bt_find"),
-            {
-                actualizarDispositivos(true)
-                Toast.makeText(this, estadoConexion, Toast.LENGTH_SHORT).show()
-            },
-            verde,
-            fondo,
-            8
-        )
-        agregarBoton(
-            s("bt_refresh"),
-            {
-                actualizarDispositivos(false)
-                Toast.makeText(this, estadoConexion, Toast.LENGTH_SHORT).show()
-            },
-            gris,
-            blanco,
-            8
-        )
+        agregar(s("label_conn_tipo"), 14f, amarillo, true, 12)
+        val filaModo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(
+            MODO_AUTO to s("conn_auto"),
+            MODO_SPP to s("conn_spp"),
+            MODO_BLE to s("conn_ble"),
+            MODO_WIFI to s("conn_wifi")
+        ).forEach { (codigo, etiqueta) ->
+            val seleccionado = codigo == modoConexion
+            filaModo.addView(
+                boton(
+                    if (seleccionado) "✓ $etiqueta" else etiqueta,
+                    { if (!seleccionado) seleccionarModo(codigo) },
+                    if (seleccionado) verde else gris,
+                    if (seleccionado) fondo else blanco
+                ),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+        }
+        contenedor.addView(filaModo, lp(8))
+        agregar(s("conn_hint"), 11f, gris, top = 4)
+        agregarBoton(s("btn_diag_conn"), { mostrarDiagnosticoBt() }, gris, blanco, 10)
+
+        if (modoConexion == MODO_AUTO || modoConexion == MODO_SPP) {
+            agregar(s("bt_hint"), 13f, gris, top = 12)
+            contenedor.addView(spinnerDispositivos(), lp(10))
+            agregarBoton(
+                s("bt_find"),
+                {
+                    actualizarDispositivos(true)
+                    Toast.makeText(this, estadoConexion, Toast.LENGTH_SHORT).show()
+                },
+                verde,
+                fondo,
+                8
+            )
+            agregarBoton(
+                s("bt_refresh"),
+                {
+                    actualizarDispositivos(false)
+                    Toast.makeText(this, estadoConexion, Toast.LENGTH_SHORT).show()
+                },
+                gris,
+                blanco,
+                8
+            )
+        }
+
+        if (modoConexion == MODO_AUTO || modoConexion == MODO_BLE) {
+            agregar(s("ble_hint"), 12f, gris, top = 12)
+            contenedor.addView(spinnerBle(), lp(10))
+            agregarBoton(
+                s("btn_ble_scan"),
+                {
+                    escanearBle()
+                    Toast.makeText(this, estadoConexion, Toast.LENGTH_SHORT).show()
+                },
+                gris,
+                blanco,
+                8
+            )
+        }
+
+        if (modoConexion == MODO_AUTO || modoConexion == MODO_WIFI) {
+            agregar(s("wifi_hint"), 12f, gris, top = 12)
+            val filaWifi = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val campoIp = EditText(this).apply {
+                hint = s("wifi_ip_hint")
+                setText(wifiHost)
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+                minHeight = 56
+                textSize = 14f
+            }
+            val campoPuerto = EditText(this).apply {
+                hint = s("wifi_port_hint")
+                setText(wifiPort.toString())
+                inputType = InputType.TYPE_CLASS_NUMBER
+                minHeight = 56
+                textSize = 14f
+            }
+            wifiHostEdit = campoIp
+            wifiPortEdit = campoPuerto
+            filaWifi.addView(
+                campoIp,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f)
+            )
+            filaWifi.addView(
+                campoPuerto,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+            contenedor.addView(filaWifi, lp(8))
+            agregarBoton(
+                s("wifi_save"),
+                {
+                    guardarCamposWifi()
+                    Toast.makeText(this, s("wifi_saved"), Toast.LENGTH_SHORT).show()
+                },
+                gris,
+                blanco,
+                8
+            )
+        }
+
         agregarBoton(
             s("btn_connect"),
             {
@@ -672,7 +786,7 @@ class MainActivity : Activity() {
             },
             verde,
             fondo,
-            8
+            10
         )
         agregarBoton(s("btn_disconnect"), { desconectarAdaptador() }, gris, blanco, 8)
         agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 8)
@@ -837,8 +951,12 @@ class MainActivity : Activity() {
                     } else {
                         SimulatedTransport()
                     }
-                    val origen =
-                        if (transporte is BluetoothElm327Transport) "BLUETOOTH" else "SIMULADO"
+                    val origen = when (transporte) {
+                        is BluetoothElm327Transport -> "BLUETOOTH"
+                        is BleElm327Transport -> "BLE"
+                        is WifiElm327Transport -> "WIFI"
+                        else -> "SIMULADO"
+                    }
                     snap = Mode01Reader(transporte, origen, altitudGps, umbrales.rendimiento)
                         .readLive()
                 }
@@ -958,6 +1076,44 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun nombreModo(): String = when (modoConexion) {
+        MODO_SPP -> s("conn_spp")
+        MODO_BLE -> s("conn_ble")
+        MODO_WIFI -> s("conn_wifi")
+        else -> s("conn_auto")
+    }
+
+    private fun seleccionarModo(codigo: String) {
+        guardarCamposWifi()
+        modoConexion = codigo
+        guardarConexion()
+        estadoConexion = s("conn_mode_set", nombreModo())
+        refrescarPantalla()
+        Toast.makeText(this, estadoConexion, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun guardarCamposWifi() {
+        val host = wifiHostEdit?.text?.toString()?.trim().orEmpty()
+        if (host.isNotEmpty()) wifiHost = host
+        val puerto = wifiPortEdit?.text?.toString()?.trim()?.toIntOrNull()
+        if (puerto != null && puerto in 1..65535) wifiPort = puerto
+    }
+
+    private fun guardarConexion() {
+        guardarCamposWifi()
+        try {
+            getPreferences(MODE_PRIVATE).edit()
+                .putString("modo_conexion", modoConexion)
+                .putString("spp_mac", addrSeleccionada)
+                .putString("ble_mac", addrBleSeleccionada)
+                .putString("wifi_host", wifiHost)
+                .putInt("wifi_port", wifiPort)
+                .apply()
+        } catch (e: Exception) {
+            // La preferencia no es crítica: la sesión actual sigue usando los valores en memoria.
+        }
+    }
+
     private fun activarGps(solicitar: Boolean = false) {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
             PackageManager.PERMISSION_GRANTED
@@ -1018,8 +1174,11 @@ class MainActivity : Activity() {
     private fun esSpp(dispositivo: BluetoothDevice): Boolean =
         sppUuids[dispositivo.address] == true
 
-    private fun esAudio(dispositivo: BluetoothDevice): Boolean =
+    private fun esAudio(dispositivo: BluetoothDevice): Boolean = try {
         dispositivo.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO
+    } catch (e: SecurityException) {
+        false
+    }
 
     private fun tipoDispositivo(dispositivo: BluetoothDevice): String = when {
         esSpp(dispositivo) -> s("bt_type_spp")
@@ -1059,6 +1218,7 @@ class MainActivity : Activity() {
                 id: Long
             ) {
                 addrSeleccionada = dispositivos.getOrNull(position)?.address
+                guardarConexion()
             }
 
             override fun onNothingSelected(parent: AdapterView<*>) = Unit
@@ -1070,6 +1230,173 @@ class MainActivity : Activity() {
     private fun dispositivoSeleccionado(): BluetoothDevice? =
         btSpinner?.selectedItemPosition?.let { dispositivos.getOrNull(it) }
             ?: addrSeleccionada?.let { addr -> dispositivos.firstOrNull { it.address == addr } }
+
+    private fun nombreBle(dispositivo: BluetoothDevice): String =
+        nombresBle[dispositivo.address]
+            ?: try {
+                dispositivo.name ?: s("ble_unknown")
+            } catch (e: SecurityException) {
+                s("ble_unknown")
+            }
+
+    private fun esProbablePorNombre(nombre: String): Boolean {
+        val texto = nombre.uppercase(Locale.ROOT)
+        return listOf("OBD", "ELM", "BLT", "VLINK", "V-LINK", "VGATE", "CARPU")
+            .any { texto.contains(it) }
+    }
+
+    private fun esProbableObdBle(dispositivo: BluetoothDevice): Boolean =
+        esProbablePorNombre(nombreBle(dispositivo))
+
+    private fun spinnerBle(): Spinner {
+        val sp = Spinner(this)
+        val nombres = if (bleDevices.isEmpty()) {
+            listOf(s("ble_unknown"))
+        } else {
+            bleDevices.map { nombreBle(it) + " · " + it.address }
+        }
+        sp.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, nombres)
+        sp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: AdapterView<*>,
+                view: android.view.View?,
+                position: Int,
+                id: Long
+            ) {
+                addrBleSeleccionada = bleDevices.getOrNull(position)?.address
+                guardarConexion()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) = Unit
+        }
+        bleSpinner = sp
+        val idx = bleDevices.indexOfFirst { it.address == addrBleSeleccionada }
+        if (idx >= 0) sp.setSelection(idx)
+        return sp
+    }
+
+    private fun dispositivoBleSeleccionado(): BluetoothDevice? =
+        bleSpinner?.selectedItemPosition?.let { bleDevices.getOrNull(it) }
+            ?: addrBleSeleccionada?.let { addr -> bleDevices.firstOrNull { it.address == addr } }
+
+    private fun sincronizarBle(etiqueta: String) {
+        val addr = dispositivoBleSeleccionado()?.address ?: addrBleSeleccionada
+        bleDevices = bleDevices.sortedWith(
+            compareBy<BluetoothDevice> { !esProbableObdBle(it) }
+                .thenBy { nombreBle(it) }
+        )
+        estadoConexion = etiqueta + " " + bleDevices.size
+        refrescarPantalla()
+        val idx = bleDevices.indexOfFirst { it.address == addr }
+        if (idx >= 0) {
+            bleSpinner?.setSelection(idx)
+            addrBleSeleccionada = addr
+            guardarConexion()
+        }
+    }
+
+    private fun escanearBle() {
+        if (!asegurarPermisoBt()) {
+            estadoConexion = s("bt_permission")
+            refrescarPantalla()
+            return
+        }
+        val scanner = BluetoothAdapter.getDefaultAdapter()?.bluetoothLeScanner
+        if (scanner == null) {
+            estadoConexion = s("ble_no_hw")
+            refrescarPantalla()
+            return
+        }
+        if (escaneandoBle) return
+        escaneandoBle = true
+        estadoConexion = s("ble_scanning")
+        refrescarPantalla()
+        val vistos = LinkedHashMap<String, BluetoothDevice>()
+        val callback = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) {
+                val encontrado = result.device
+                val nombre = result.scanRecord?.deviceName
+                    ?: try {
+                        encontrado.name
+                    } catch (e: SecurityException) {
+                        null
+                    }
+                if (!nombre.isNullOrBlank()) nombresBle[encontrado.address] = nombre
+                if (!vistos.containsKey(encontrado.address) && !nombre.isNullOrBlank()) {
+                    vistos[encontrado.address] = encontrado
+                    bleDevices = vistos.values.toList()
+                    runOnUiThread { sincronizarBle(s("ble_found")) }
+                }
+            }
+
+            override fun onScanFailed(errorCode: Int) {
+                escaneandoBle = false
+                runOnUiThread {
+                    estadoConexion = s("ble_scan_fail", errorCode)
+                    refrescarPantalla()
+                }
+            }
+        }
+        try {
+            scanner.startScan(callback)
+        } catch (e: SecurityException) {
+            escaneandoBle = false
+            estadoConexion = s("bt_permission")
+            refrescarPantalla()
+            return
+        }
+        handler.postDelayed({
+            try {
+                scanner.stopScan(callback)
+            } catch (e: Exception) {
+                // El escáner pudo detenerse solo.
+            }
+            escaneandoBle = false
+            runOnUiThread { sincronizarBle(s("ble_ready")) }
+        }, 12000L)
+    }
+
+    private fun buscarBleSincronico(duracionMs: Long = 9000L): List<BluetoothDevice> {
+        val scanner = BluetoothAdapter.getDefaultAdapter()?.bluetoothLeScanner ?: return emptyList()
+        val encontrados = LinkedHashMap<String, BluetoothDevice>()
+        val latch = CountDownLatch(1)
+        val callback = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) {
+                val d = result.device
+                val nombre = result.scanRecord?.deviceName
+                    ?: try {
+                        d.name
+                    } catch (e: SecurityException) {
+                        null
+                    }
+                if (!nombre.isNullOrBlank()) nombresBle[d.address] = nombre
+                encontrados[d.address] = d
+            }
+
+            override fun onScanFailed(errorCode: Int) {
+                latch.countDown()
+            }
+        }
+        try {
+            scanner.startScan(callback)
+        } catch (e: SecurityException) {
+            return emptyList()
+        }
+        handler.postDelayed({
+            try {
+                scanner.stopScan(callback)
+            } catch (e: Exception) {
+                // El escáner pudo detenerse solo.
+            }
+            latch.countDown()
+        }, duracionMs)
+        try {
+            latch.await(duracionMs + 2000L, TimeUnit.MILLISECONDS)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+        return encontrados.values.toList()
+    }
 
     private fun sincronizarLista(etiqueta: String) {
         val addr = dispositivoSeleccionado()?.address ?: addrSeleccionada
@@ -1088,6 +1415,7 @@ class MainActivity : Activity() {
         if (idx >= 0) {
             btSpinner?.setSelection(idx)
             addrSeleccionada = addr
+            guardarConexion()
         }
     }
 
@@ -1159,6 +1487,9 @@ class MainActivity : Activity() {
         } ?: s("status_no_bt")
 
         val texto = buildString {
+            append(s("diag_mode")).append(": ").append(nombreModo()).append('\n')
+            append(s("diag_wifi")).append(": ").append(wifiHost).append(':').append(wifiPort).append('\n')
+            append(s("diag_ble")).append(": ").append(bleDevices.size).append('\n')
             append("Bluetooth: ").append(if (adapter != null) "OK" else "NO").append('\n')
             append("Activo: ").append(if (adapter?.isEnabled == true) "OK" else "NO").append('\n')
             append("Permiso CONNECT: ").append(if (connectOk) "OK" else "NO").append('\n')
@@ -1176,7 +1507,7 @@ class MainActivity : Activity() {
                 .append(ultimoErrorAtz.ifBlank { "—" })
         }
         AlertDialog.Builder(this)
-            .setTitle(s("diag_title"))
+            .setTitle(s("diag_title_full"))
             .setMessage(texto)
             .setPositiveButton(getString(android.R.string.ok), null)
             .show()
@@ -1184,11 +1515,100 @@ class MainActivity : Activity() {
 
     private fun conectarAdaptador() {
         if (conectando) return
-        if (!asegurarPermisoBt()) return
-        val dispositivo = dispositivoSeleccionado()
-        if (dispositivo == null) {
-            estadoConexion = s("status_no_bt")
+        when (modoConexion) {
+            MODO_WIFI -> conectarWifi()
+            MODO_BLE -> conectarBle()
+            MODO_SPP -> conectarSpp()
+            else -> conectarAuto()
+        }
+    }
+
+    private fun enviarInit(transporte: ObdTransport, comando: String) {
+        when (transporte) {
+            is BluetoothElm327Transport -> transporte.send(comando, 3000L)
+            is BleElm327Transport -> transporte.send(comando, 3000L)
+            is WifiElm327Transport -> transporte.send(comando, 3000L)
+            else -> transporte.send(comando)
+        }
+    }
+
+    private fun validarATZ(transporte: ObdTransport) {
+        val id = enviarInit(transporte, "ATZ")
+            .replace('\r', ' ')
+            .replace('\n', ' ')
+            .trim()
+        if (id.isBlank() || (id.contains("ERROR", true) && !id.contains("ELM327", true))) {
+            throw ObdException(id.ifBlank { "sin respuesta ATZ" })
+        }
+        enviarInit(transporte, "ATE0")
+        enviarInit(transporte, "ATL0")
+        enviarInit(transporte, "ATS0")
+        enviarInit(transporte, "ATH0")
+        enviarInit(transporte, "ATSP0")
+    }
+
+    private fun instalarTransporte(transporte: ObdTransport, etiqueta: String) {
+        synchronized(bloqueo) {
+            transporteReal?.close()
+            transporteReal = transporte
+            modoReal = true
+        }
+        ultimoErrorAtz = ""
+        runOnUiThread {
+            estadoConexion = etiqueta + " · " + s("status_connected")
             refrescarPantalla()
+            Toast.makeText(this, estadoConexion, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun fallarConexion(transporte: ObdTransport?, error: Exception, modo: String) {
+        transporte?.close()
+        ultimoErrorAtz = error.message ?: error::class.java.simpleName
+        runOnUiThread {
+            estadoConexion = modo + " · " + s("conn_fail") + " " + ultimoErrorAtz
+            refrescarPantalla()
+            Toast.makeText(this, estadoConexion, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun candidatosSpp(): List<BluetoothDevice> {
+        val mapa = LinkedHashMap<String, BluetoothDevice>()
+        dispositivos.forEach { mapa[it.address] = it }
+        try {
+            BluetoothAdapter.getDefaultAdapter()?.bondedDevices?.forEach {
+                mapa[it.address] = it
+            }
+        } catch (e: SecurityException) {
+            // Sin permiso no hay vinculados que añadir.
+        }
+        val limpios = mapa.values.filter { !esAudio(it) }
+        val elegido = addrSeleccionada?.let { addr -> limpios.firstOrNull { it.address == addr } }
+        return if (elegido == null) {
+            limpios
+        } else {
+            listOf(elegido) + limpios.filter { it.address != elegido.address }
+        }
+    }
+
+    private fun probarSpp(dispositivo: BluetoothDevice): ObdTransport {
+        val temporal = BluetoothElm327Transport(dispositivo)
+        try {
+            temporal.open()
+            validarATZ(temporal)
+            return temporal
+        } catch (e: Exception) {
+            temporal.close()
+            throw e
+        }
+    }
+
+    private fun conectarSpp() {
+        if (!asegurarPermisoBt()) return
+        val dispositivo = dispositivoSeleccionado() ?: candidatosSpp().firstOrNull()
+        if (dispositivo == null) {
+            estadoConexion = s("conn_no_spp")
+            refrescarPantalla()
+            Toast.makeText(this, estadoConexion, Toast.LENGTH_LONG).show()
             return
         }
         if (esAudio(dispositivo)) {
@@ -1197,48 +1617,175 @@ class MainActivity : Activity() {
             return
         }
         conectando = true
-        estadoConexion = s("bt_testing")
+        val etiquetaOk = s("bt_ok") + " " + nombreDispositivo(dispositivo)
+        val etiquetaModo = nombreModo()
+        estadoConexion = s("conn_trying_spp")
         refrescarPantalla()
 
         Thread {
-            var temporal: BluetoothElm327Transport? = null
+            var temporal: ObdTransport? = null
             try {
-                temporal = BluetoothElm327Transport(dispositivo)
-                temporal!!.open()
-                val id = temporal!!.send("ATZ")
-                    .replace('\r', ' ')
-                    .replace('\n', ' ')
-                    .trim()
-                if (!id.contains("ELM327", true) && !id.contains("OK", true)) {
-                    throw ObdException(id.ifBlank { "sin respuesta ATZ" })
-                }
-                temporal!!.send("ATE0", 3000L)
-                temporal!!.send("ATL0", 3000L)
-                temporal!!.send("ATS0", 3000L)
-                temporal!!.send("ATH0", 3000L)
-                temporal!!.send("ATSP0", 3000L)
-                synchronized(bloqueo) {
-                    transporteReal?.close()
-                    transporteReal = temporal
-                    modoReal = true
-                }
-                val nombre = nombreDispositivo(dispositivo)
-                ultimoErrorAtz = ""
-                runOnUiThread {
-                    estadoConexion = s("bt_ok") + " " + nombre + " · " + s("status_connected")
-                    refrescarPantalla()
-                }
+                temporal = probarSpp(dispositivo)
+                instalarTransporte(temporal, etiquetaOk)
             } catch (e: Exception) {
-                temporal?.close()
-                ultimoErrorAtz = e.message ?: e::class.java.simpleName
-                runOnUiThread {
-                    estadoConexion = s("bt_fail") + " " + ultimoErrorAtz
-                    refrescarPantalla()
-                    Toast.makeText(this, estadoConexion, Toast.LENGTH_LONG).show()
-                }
+                fallarConexion(temporal, e, etiquetaModo)
             } finally {
                 conectando = false
             }
+        }.start()
+    }
+
+    private fun conectarBle() {
+        if (!asegurarPermisoBt()) return
+        conectando = true
+        val etiquetaOk = s("ble_ok")
+        val etiquetaModo = nombreModo()
+        val mensajeSinDispositivo = s("ble_none")
+        estadoConexion = s("conn_trying_ble")
+        refrescarPantalla()
+
+        Thread {
+            var temporal: ObdTransport? = null
+            try {
+                var dispositivo = dispositivoBleSeleccionado() ?: bleDevices.firstOrNull()
+                if (dispositivo == null) {
+                    bleDevices = buscarBleSincronico()
+                    dispositivo = bleDevices.firstOrNull { esProbableObdBle(it) }
+                        ?: bleDevices.firstOrNull()
+                }
+                if (dispositivo == null) throw ObdException(mensajeSinDispositivo)
+                val nombre = nombreBle(dispositivo)
+                addrBleSeleccionada = dispositivo.address
+                runOnUiThread { sincronizarBle(s("ble_ready")) }
+                temporal = BleElm327Transport(this, dispositivo)
+                temporal.open()
+                validarATZ(temporal)
+                instalarTransporte(temporal, "$etiquetaOk $nombre")
+            } catch (e: Exception) {
+                fallarConexion(temporal, e, etiquetaModo)
+            } finally {
+                conectando = false
+            }
+        }.start()
+    }
+
+    private fun conectarWifi() {
+        guardarCamposWifi()
+        guardarConexion()
+        if (wifiHost.isBlank()) {
+            estadoConexion = s("conn_fail") + " " + s("wifi_ip_hint")
+            refrescarPantalla()
+            return
+        }
+        conectando = true
+        val host = wifiHost
+        val puerto = wifiPort
+        val etiquetaOk = s("wifi_ok")
+        val etiquetaModo = nombreModo()
+        estadoConexion = s("conn_trying_wifi")
+        refrescarPantalla()
+
+        Thread {
+            var temporal: ObdTransport? = null
+            try {
+                temporal = WifiElm327Transport(host, puerto)
+                temporal.open()
+                validarATZ(temporal)
+                instalarTransporte(temporal, "$etiquetaOk $host:$puerto")
+            } catch (e: Exception) {
+                fallarConexion(temporal, e, etiquetaModo)
+            } finally {
+                conectando = false
+            }
+        }.start()
+    }
+
+    private fun conectarAuto() {
+        if (!asegurarPermisoBt()) {
+            estadoConexion = s("bt_permission")
+            refrescarPantalla()
+            return
+        }
+        conectando = true
+        val etiquetaSpp = s("bt_ok")
+        val etiquetaBle = s("ble_ok")
+        val etiquetaWifi = s("wifi_ok")
+        val mensajeFinal = s("conn_all_fail")
+        val host = wifiHost
+        val puerto = wifiPort
+        estadoConexion = s("conn_trying_auto")
+        refrescarPantalla()
+
+        Thread {
+            val errores = mutableListOf<String>()
+            var conectado = false
+
+            for (dispositivo in candidatosSpp()) {
+                var temporal: ObdTransport? = null
+                try {
+                    val nombre = nombreDispositivo(dispositivo)
+                    temporal = probarSpp(dispositivo)
+                    instalarTransporte(temporal, "$etiquetaSpp $nombre")
+                    conectado = true
+                    break
+                } catch (e: Exception) {
+                    temporal?.close()
+                    errores.add("SPP " + nombreDispositivo(dispositivo) + ": " +
+                        (e.message ?: e::class.java.simpleName))
+                }
+            }
+
+            if (!conectado) {
+                val candidatos = dispositivoBleSeleccionado()?.let { listOf(it) }
+                    ?: bleDevices.takeIf { it.isNotEmpty() }
+                    ?: buscarBleSincronico()
+                val ordenados = candidatos.sortedBy {
+                    if (esProbablePorNombre(nombresBle[it.address] ?: "")) 0 else 1
+                }
+                for (dispositivo in ordenados) {
+                    var temporal: ObdTransport? = null
+                    try {
+                        val nombre = nombreBle(dispositivo)
+                        temporal = BleElm327Transport(this, dispositivo)
+                        temporal.open()
+                        validarATZ(temporal)
+                        addrBleSeleccionada = dispositivo.address
+                        instalarTransporte(temporal, "$etiquetaBle $nombre")
+                        conectado = true
+                        break
+                    } catch (e: Exception) {
+                        temporal?.close()
+                        errores.add("BLE " + nombreBle(dispositivo) + ": " +
+                            (e.message ?: e::class.java.simpleName))
+                    }
+                }
+            }
+
+            if (!conectado) {
+                var temporal: ObdTransport? = null
+                try {
+                    temporal = WifiElm327Transport(host, puerto)
+                    temporal.open()
+                    validarATZ(temporal)
+                    instalarTransporte(temporal, "$etiquetaWifi $host:$puerto")
+                    conectado = true
+                } catch (e: Exception) {
+                    temporal?.close()
+                    errores.add("WiFi $host:$puerto: " +
+                        (e.message ?: e::class.java.simpleName))
+                }
+            }
+
+            if (!conectado) {
+                val detalle = errores.joinToString(" | ").ifBlank { "sin candidatos" }
+                ultimoErrorAtz = detalle
+                runOnUiThread {
+                    estadoConexion = "$mensajeFinal $detalle"
+                    refrescarPantalla()
+                    Toast.makeText(this, estadoConexion, Toast.LENGTH_LONG).show()
+                }
+            }
+            conectando = false
         }.start()
     }
 
