@@ -15,6 +15,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -487,36 +488,50 @@ class MainActivity : Activity() {
     private fun pantallaTablero() {
         val card = tarjeta()
 
-        val vel = tv(s("dash_speed_zero"), 52f, verde, true).apply { gravity = Gravity.CENTER }
-        card.addView(vel, lp(0))
-        val unidad = tv(s("dash_speed_unit"), 12f, gris, true).apply { gravity = Gravity.CENTER }
-        card.addView(unidad, lp(0))
+        // Reloj digital principal: velocidad del vehículo.
+        val vel = relojDigital(card, s("gauge_velocidad"), s("dash_speed_unit"), 60f)
+        val origen = tv(
+            s("label_origen") + ": " + s("live_wait"), 11f, gris, true
+        ).apply { gravity = Gravity.CENTER }
+        card.addView(origen, lp(4))
 
-        val mini = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fun miniItem(label: String): TextView {
-            val col = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(6, 2, 6, 2)
+        fun filaRelojes(vararg relojes: Pair<String, String>): List<TextView> {
+            val filaVistas = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val resultado = mutableListOf<TextView>()
+            relojes.forEachIndexed { index, (etiqueta, unidad) ->
+                val caja = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                resultado.add(relojDigital(caja, etiqueta, unidad, 28f))
+                filaVistas.addView(
+                    caja,
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        setMargins(if (index == 0) 0 else 6, 0, 0, 0)
+                    }
+                )
             }
-            col.addView(tv(label, 10f, gris))
-            val vista = tv(LiveSnapshot.SIN_DATO, 15f, blanco, true)
-            col.addView(vista, lp(2))
-            mini.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            return vista
+            card.addView(filaVistas, lp(10))
+            return resultado
         }
-        val rpm = miniItem(s("dash_bar_rpm"))
-        val marcha = miniItem(s("dash_gear"))
-        val agua = miniItem(s("label_agua"))
-        val voltaje = miniItem(s("label_volt"))
-        card.addView(mini, lp(12))
+
+        val fila1 = filaRelojes(s("dash_bar_rpm") to "rpm", s("label_agua") to "°C")
+        val fila2 = filaRelojes(s("label_volt") to "V", s("dash_bar_fuel") to "%")
+        val fila3 = filaRelojes(s("gauge_carga") to "%", s("gauge_tps") to "%")
+        val fila4 = filaRelojes(s("gauge_maf") to "g/s", s("gauge_caudal") to "L/h")
+        val rpm = fila1[0]
+        val agua = fila1[1]
+        val voltaje = fila2[0]
+        val nivel = fila2[1]
+        val carga = fila3[0]
+        val tps = fila3[1]
+        val maf = fila4[0]
+        val caudal = fila4[1]
 
         fun barra(label: String): TextView {
-            val fila = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            fila.addView(tv(label, 11f, gris))
-            val vista = tv("", 14f, verde, true)
+            val filaBarra = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            filaBarra.addView(tv(label, 11f, gris))
+            val vista = tv("", 13f, verde, true)
             vista.typeface = Typeface.MONOSPACE
-            fila.addView(vista, lp(2))
-            card.addView(fila, lp(10))
+            filaBarra.addView(vista, lp(2))
+            card.addView(filaBarra, lp(8))
             return vista
         }
         val barraRpm = barra(s("dash_bar_rpm"))
@@ -535,24 +550,29 @@ class MainActivity : Activity() {
         contenedor.addView(card, lp(12))
 
         actualizador = { snap ->
+            vel.text = digitos(numero("speed", snap), 3)
+            vel.setTextColor(colorMetrico(snap, "speed"))
+            origen.text = s("label_origen") + ": " + snap.origin +
+                " · " + ultimaLecturaEstado.ifBlank { s("live_wait") }
+
+            rpm.text = digitos(numero("rpm", snap), 4)
+            rpm.setTextColor(colorMetrico(snap, "rpm"))
+            agua.text = digitos(numero("coolant", snap), 3)
+            agua.setTextColor(colorMetrico(snap, "coolant"))
+            voltaje.text = decimal(numero("voltage", snap))
+            voltaje.setTextColor(colorMetrico(snap, "voltage"))
+            nivel.text = digitos(numero("fuel", snap), 3)
+            nivel.setTextColor(verde)
+            carga.text = digitos(numero("load", snap), 3)
+            carga.setTextColor(colorMetrico(snap, "load"))
+            tps.text = digitos(numero("tps", snap), 3)
+            tps.setTextColor(colorMetrico(snap, "tps"))
+            maf.text = decimal(numero("maf", snap))
+            maf.setTextColor(colorMetrico(snap, "maf"))
+            caudal.text = digitos(numero("fuelrate", snap), 3)
+            caudal.setTextColor(colorMetrico(snap, "fuelrate"))
+
             val color = colorPorNivel(snap)
-            val velValor = snap.metrics.firstOrNull { it.id == "speed" }?.value
-                ?: LiveSnapshot.SIN_DATO
-            vel.text = if (velValor == LiveSnapshot.SIN_DATO) {
-                "—"
-            } else {
-                velValor.substringBefore(" ").replace(".", "")
-            }
-            vel.setTextColor(color)
-            rpm.text = snap.metrics.firstOrNull { it.id == "rpm" }?.value ?: LiveSnapshot.SIN_DATO
-            rpm.setTextColor(color)
-            marcha.text = "D"
-            agua.text = snap.metrics.firstOrNull { it.id == "coolant" }?.value
-                ?: LiveSnapshot.SIN_DATO
-            agua.setTextColor(color)
-            voltaje.text = snap.metrics.firstOrNull { it.id == "voltage" }?.value
-                ?: LiveSnapshot.SIN_DATO
-            voltaje.setTextColor(color)
             dibujarBarra(barraRpm, numero("rpm", snap), 0.0, 7000.0, color)
             dibujarBarra(barraComb, numero("fuel", snap), 0.0, 100.0, verde)
             dibujarBarra(barraTemp, numero("coolant", snap), 40.0, 120.0, amarillo)
@@ -1980,6 +2000,54 @@ class MainActivity : Activity() {
     }
 
     // ---------- Helpers de UI ----------
+
+    /** Marco de reloj digital: número monoespaciado, etiqueta y unidad. */
+    private fun relojDigital(
+        padre: LinearLayout,
+        etiqueta: String,
+        unidad: String,
+        tamano: Float
+    ): TextView {
+        val marco = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(panel)
+                setStroke(2, gris)
+                cornerRadius = 14f
+            }
+            setPadding(10, 10, 10, 10)
+        }
+        marco.addView(tv(etiqueta, 10f, gris, true).apply { gravity = Gravity.CENTER })
+        val valor = tv("---", tamano, verde, true).apply {
+            gravity = Gravity.CENTER
+            typeface = Typeface.MONOSPACE
+            includeFontPadding = false
+        }
+        marco.addView(valor, lp(6))
+        marco.addView(tv(unidad, 10f, gris, true).apply { gravity = Gravity.CENTER }, lp(2))
+        padre.addView(marco, lp(0))
+        return valor
+    }
+
+    private fun digitos(valor: Double?, cantidad: Int): String {
+        if (valor == null) return "-".repeat(cantidad)
+        val tope = if (cantidad == 4) 9999 else 999
+        return String.format(
+            Locale.ROOT, "%0" + cantidad + "d", valor.toInt().coerceIn(0, tope)
+        )
+    }
+
+    private fun decimal(valor: Double?): String =
+        if (valor == null) "--,-" else String.format(Locale("es", "ES"), "%.1f", valor)
+
+    private fun colorMetrico(snap: LiveSnapshot, id: String): Int =
+        when (snap.metrics.firstOrNull { it.id == id }?.level) {
+            AlertLevel.CRIT -> rojo
+            AlertLevel.WARN -> amarillo
+            AlertLevel.OK -> verde
+            else -> gris
+        }
 
     private fun tv(
         texto: String,

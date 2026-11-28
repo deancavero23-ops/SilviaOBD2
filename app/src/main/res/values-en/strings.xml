@@ -143,6 +143,11 @@ Manual assistant: follow the manufacturer firing order.</string>
     <string name="dash_bar_rpm">RPM</string>
     <string name="dash_bar_fuel">Fuel</string>
     <string name="dash_bar_temp">Temperature</string>
+    <string name="gauge_velocidad">Speed</string>
+    <string name="gauge_carga">Load</string>
+    <string name="gauge_tps">TPS</string>
+    <string name="gauge_maf">MAF</string>
+    <string name="gauge_caudal">Fuel rate</string>
     <string name="btn_tiempo_real">View real-time data</string>
     <string name="btn_ver_17">View all 17 screens</string>
     <string name="dash_status_real">Connected · ELM327</string>

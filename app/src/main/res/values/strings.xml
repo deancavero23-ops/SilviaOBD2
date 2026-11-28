@@ -143,6 +143,11 @@ Asistente manual: seguir orden de encendido del fabricante.</string>
     <string name="dash_bar_rpm">RPM</string>
     <string name="dash_bar_fuel">Combustible</string>
     <string name="dash_bar_temp">Temperatura</string>
+    <string name="gauge_velocidad">Velocidad</string>
+    <string name="gauge_carga">Carga</string>
+    <string name="gauge_tps">TPS</string>
+    <string name="gauge_maf">MAF</string>
+    <string name="gauge_caudal">Caudal</string>
     <string name="btn_tiempo_real">Ver datos en tiempo real</string>
     <string name="btn_ver_17">Ver las 17 pantallas</string>
     <string name="dash_status_real">Conectado · ELM327</string>

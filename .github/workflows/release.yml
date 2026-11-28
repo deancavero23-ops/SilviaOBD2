@@ -63,8 +63,8 @@ jobs:
         run: |
           gradle :app:assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/SilviaOBD2-0.3.1.apk
-          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.1.apk
+             app/build/outputs/apk/release/SilviaOBD2-0.3.2.apk
+          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.2.apk
 
       - name: Verificar firma APK
         run: |
@@ -76,18 +76,20 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: SilviaOBD2-v0.3.1-firmada
-          path: app/build/outputs/apk/release/SilviaOBD2-0.3.1.apk
+          name: SilviaOBD2-v0.3.2-firmada
+          path: app/build/outputs/apk/release/SilviaOBD2-0.3.2.apk
 
       - name: Publicar en GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.1
-          name: Silvia OBD2 v0.3.1 (firmada)
+          tag_name: v0.3.2
+          name: Silvia OBD2 v0.3.2 (firmada)
           body: |
             APK firmada con el keystore de Silvia OBD2.
 
             Correcciones de esta versión:
+            - Tablero digital rediseñado como relojes digitales: velocidad en grande y ocho medidores con marco, número monoespaciado y unidad (RPM, agua, voltaje, nivel, carga, TPS, MAF y caudal). Cada valor toma el color verde/ámbar/rojo/gris según su umbral.
+            - El tablero muestra el origen real (BLUETOOTH/BLE/WIFI/SIMULADO) y el estado de lectura en la misma pantalla.
             - Los PID en vivo se envían ahora en grupos de 4 (órdenes de 10 bytes): compatible con el paquete BLE de 20 bytes. Antes una orden de 26 bytes podía truncarse y la pantalla se quedaba en "Leyendo PID…" sin datos.
             - La pantalla Tiempo real muestra el estado de cada lectura: "Lectura real activa · BLE" o el error concreto, con color verde/rojo.
             - El botón de actualización automática indica ON/OFF de forma explícita.
@@ -118,5 +120,5 @@ jobs:
 
             Incluye 17 pantallas + menú, datos en vivo por Bluetooth SPP, BLE o WiFi/TCP, ELM327 Mode 01/02/03/04/06/09,
             voz femenina del idioma elegido (Lia en italiano), vibración, umbrales configurables (1-5 Hz), altitud GPS, grabación CSV y bitácora.
-            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2, v0.2.3, v0.2.4 o v0.3.0: conserva la firma, se actualiza como una app normal.
-          files: app/build/outputs/apk/release/SilviaOBD2-0.3.1.apk
+            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2, v0.2.3, v0.2.4, v0.3.0 o v0.3.1: conserva la firma, se actualiza como una app normal.
+          files: app/build/outputs/apk/release/SilviaOBD2-0.3.2.apk

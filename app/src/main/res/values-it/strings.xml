@@ -143,6 +143,11 @@ Procedura manuale: seguire l’ordine di accensione del costruttore.</string>
     <string name="dash_bar_rpm">RPM</string>
     <string name="dash_bar_fuel">Carburante</string>
     <string name="dash_bar_temp">Temperatura</string>
+    <string name="gauge_velocidad">Velocita</string>
+    <string name="gauge_carga">Carico</string>
+    <string name="gauge_tps">TPS</string>
+    <string name="gauge_maf">MAF</string>
+    <string name="gauge_caudal">Flusso carburante</string>
     <string name="btn_tiempo_real">Vedi dati in tempo reale</string>
     <string name="btn_ver_17">Vedi le 17 schermate</string>
     <string name="dash_status_real">Connesso · ELM327</string>
