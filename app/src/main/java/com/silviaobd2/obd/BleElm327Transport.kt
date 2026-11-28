@@ -35,7 +35,7 @@ class BleElm327Transport(
     private var gatt: BluetoothGatt? = null
     private var escritura: BluetoothGattCharacteristic? = null
     private var notificacion: BluetoothGattCharacteristic? = null
-    private val cerrojo = Any()
+    private val cerrojo = java.lang.Object()
     private val respuesta = StringBuilder()
 
     private var latchConexion = CountDownLatch(1)

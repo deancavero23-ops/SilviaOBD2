@@ -1523,14 +1523,13 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun enviarInit(transporte: ObdTransport, comando: String) {
+    private fun enviarInit(transporte: ObdTransport, comando: String): String =
         when (transporte) {
             is BluetoothElm327Transport -> transporte.send(comando, 3000L)
             is BleElm327Transport -> transporte.send(comando, 3000L)
             is WifiElm327Transport -> transporte.send(comando, 3000L)
             else -> transporte.send(comando)
         }
-    }
 
     private fun validarATZ(transporte: ObdTransport) {
         val id = enviarInit(transporte, "ATZ")
