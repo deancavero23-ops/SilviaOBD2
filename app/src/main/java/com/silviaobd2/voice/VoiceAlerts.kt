@@ -8,8 +8,11 @@ import android.speech.tts.TextToSpeech
 import com.silviaobd2.obd.AlertLevel
 import java.util.Locale
 
-/** Voz femenina preferida Lia (it-IT) + vibración por nivel de aviso. Sin leer emoji. */
-class VoiceAlerts(private val context: Context) : TextToSpeech.OnInitListener {
+/** Voz femenina del idioma elegido en la app (Lia en italiano) + vibración. Sin leer emoji. */
+class VoiceAlerts(
+    private val context: Context,
+    private val idioma: String = "es"
+) : TextToSpeech.OnInitListener {
 
     private var tts: TextToSpeech? = TextToSpeech(context, this)
     private var listo = false
@@ -19,13 +22,32 @@ class VoiceAlerts(private val context: Context) : TextToSpeech.OnInitListener {
         val engine = tts ?: return
         if (status != TextToSpeech.SUCCESS) return
 
+        val codigo = when (idioma) {
+            "en" -> "en"
+            "it" -> "it"
+            else -> "es"
+        }
+        val locale = Locale(codigo)
         val voces = engine.voices.orEmpty()
-        val lia = voces.firstOrNull { it.name.contains("Lia", ignoreCase = true) }
-        val italiana = voces.firstOrNull { it.locale.language == "it" }
-        val elegida = lia ?: italiana
-        if (elegida != null) engine.voice = elegida
-        else engine.language = Locale.getDefault()
+        val candidatas = voces.filter {
+            it.locale.language.equals(codigo, ignoreCase = true)
+        }
+        val femenina = candidatas.firstOrNull { esFemenina(it.name) }
+        val elegida = femenina ?: candidatas.firstOrNull()
+        if (elegida != null) {
+            engine.voice = elegida
+        } else {
+            engine.language = locale
+        }
         listo = true
+    }
+
+    private fun esFemenina(nombre: String): Boolean {
+        val n = nombre.lowercase(Locale.ROOT)
+        return listOf(
+            "lia", "female", "femenina", "donna", "mujer", "woman",
+            "samantha", "zira", "karen", "serena", "victoria"
+        ).any { n.contains(it) }
     }
 
     fun anunciar(texto: String, nivel: AlertLevel) {

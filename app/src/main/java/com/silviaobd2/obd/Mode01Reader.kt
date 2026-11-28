@@ -35,9 +35,13 @@ class Mode01Reader(
     fun readLive(): LiveSnapshot {
         if (!transport.isConnected) transport.open()
 
-        val comando = "01" + pidOrder.joinToString("") { "%02X".format(it).uppercase() }
-        val respuesta = transport.send(comando)
-        val v = parsear(respuesta)
+        // BLE sin negociación de MTU solo acepta 20 bytes por escritura. Se agrupan
+        // 4 PID por orden (10 bytes + CR) y se fusionan las respuestas.
+        val v = mutableMapOf<Int, List<Int>>()
+        for (grupo in pidOrder.chunked(4)) {
+            val comando = "01" + grupo.joinToString("") { "%02X".format(it).uppercase() }
+            v.putAll(parsear(transport.send(comando)))
+        }
 
         val rpm = wordAB(v[0x0C])?.div(4.0)
         val velocidad = byteA(v[0x0D])?.toDouble()

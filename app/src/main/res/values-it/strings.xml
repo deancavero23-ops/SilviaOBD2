@@ -29,7 +29,8 @@
     <string name="freq">⏱ Frequenza: %1$d Hz</string>
     <string name="live_wait">Lettura PID…</string>
     <string name="live_error">Errore nella lettura PID in tempo reale:</string>
-    <string name="voice_hint">Avvisi con voce Lia e vibrazione · la voce non legge emoji né icone</string>
+    <string name="live_ok">Lettura reale attiva · %1$s</string>
+    <string name="voice_hint">Avvisi con voce femminile della lingua scelta (Lia in italiano) e vibrazione · la voce non legge emoji né icone</string>
     <string name="clear_dtc">Cancella DTC (simulazione · conferma e registra)</string>
     <string name="clear_confirm_title">Conferma cancellazione</string>
     <string name="clear_confirm_msg">Cancellare P0301 · P0171 · P0455? L\'operazione verrà registrata nel registro. Cancellare non ripara la causa.</string>
@@ -87,7 +88,7 @@
     <string name="label_registros">Record salvati</string>
     <string name="label_ruta">File</string>
     <string name="note_demo">Dati illustrativi fino alla connessione dell’adattatore.</string>
-    <string name="note_real">Dati letti da ELM327 via Bluetooth SPP.</string>
+    <string name="note_real">Dati letti da ELM327 via Bluetooth SPP, BLE o WiFi/TCP.</string>
     <string name="note_ev">Solo lettura OBD/CAN · nessuna alta tensione · nessun airbag/SRS · odometro intatto.</string>
     <string name="note_inyectores">Test generale e procedura manuale. Nessun taglio elettronico tramite ELM327.</string>
     <string name="note_clear">La cancellazione richiede conferma e viene registrata nel log.</string>

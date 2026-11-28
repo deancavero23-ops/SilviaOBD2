@@ -172,6 +172,8 @@ class MainActivity : Activity() {
     private lateinit var bitacora: Bitacora
 
     private var actualizador: ((LiveSnapshot) -> Unit)? = null
+    private var vistaEstadoLectura: TextView? = null
+    private var ultimaLecturaEstado = ""
 
     private val btRequestCode = 1001
     private val gpsRequestCode = 1002
@@ -261,7 +263,7 @@ class MainActivity : Activity() {
         addrBleSeleccionada = prefs.getString("ble_mac", null)
         wifiHost = prefs.getString("wifi_host", wifiHost) ?: wifiHost
         wifiPort = prefs.getInt("wifi_port", wifiPort)
-        voz = VoiceAlerts(this)
+        voz = VoiceAlerts(this, idiomaActual())
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
         ) {
@@ -421,6 +423,7 @@ class MainActivity : Activity() {
         pantalla = id
         contenedor.removeAllViews()
         actualizador = null
+        vistaEstadoLectura = null
         btSpinner = null
         bleSpinner = null
         wifiHostEdit = null
@@ -527,7 +530,7 @@ class MainActivity : Activity() {
         )
         card.addView(estado, lp(12))
         card.addView(tv(s("dash_profile_line"), 10f, gris), lp(4))
-        val detalle = tv("", 11f, gris)
+        val detalle = tv(if (modoReal && auto) s("live_wait") else "", 11f, gris)
         card.addView(detalle, lp(6))
         contenedor.addView(card, lp(12))
 
@@ -561,7 +564,7 @@ class MainActivity : Activity() {
         agregarBoton(s("btn_ver_17"), { mostrarPantalla("menu") }, top = 8)
         agregarBoton(s("btn_connect"), { conectarAdaptador() }, top = 8)
         agregarBoton(s("btn_disconnect"), { desconectarAdaptador() }, gris, blanco, 8)
-        agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 8)
+        agregarBoton(s("btn_auto_real") + " · " + s(if (auto) "auto_on" else "auto_off"), { alternarAuto() }, top = 8)
         agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
         agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 8)
         agregar(estadoConexion, 12f, if (modoReal) verde else amarillo, top = 10)
@@ -570,14 +573,21 @@ class MainActivity : Activity() {
     private fun pantallaTiempo() {
         val datos = agregar(s("live_wait"), 14f, verde, top = 12)
         val aviso = agregar("", 13f, verde, top = 10)
+        val estadoLectura = agregar(
+            ultimaLecturaEstado.ifBlank { s("live_wait") }, 12f, amarillo, top = 6
+        )
+        vistaEstadoLectura = estadoLectura
         actualizador = { snap ->
             datos.text = "${s("label_origen")}: ${snap.origin}\n${snap.resumen()}"
             aviso.text = snap.aviso()
             val color = colorPorNivel(snap)
             datos.setTextColor(color)
             aviso.setTextColor(color)
+            ultimaLecturaEstado = s("live_ok", snap.origin)
+            estadoLectura.text = ultimaLecturaEstado
+            estadoLectura.setTextColor(verde)
         }
-        agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 12)
+        agregarBoton(s("btn_auto_real") + " · " + s(if (auto) "auto_on" else "auto_off"), { alternarAuto() }, top = 12)
         agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
         agregar(if (modoReal) s("note_real") else s("note_demo"), 12f, gris, top = 10)
     }
@@ -789,7 +799,7 @@ class MainActivity : Activity() {
             10
         )
         agregarBoton(s("btn_disconnect"), { desconectarAdaptador() }, gris, blanco, 8)
-        agregarBoton(s("btn_auto_real"), { alternarAuto() }, top = 8)
+        agregarBoton(s("btn_auto_real") + " · " + s(if (auto) "auto_on" else "auto_off"), { alternarAuto() }, top = 8)
         agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
         agregar(estadoConexion, 12f, if (modoReal) verde else amarillo, top = 10)
         agregar(s("voice_hint"), 12f, gris, top = 10)
@@ -969,8 +979,11 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (error != null) {
                     fallosConsecutivos++
+                    val mensaje = error?.message ?: "sin respuesta OBD"
+                    ultimaLecturaEstado = s("live_error") + " " + mensaje
+                    vistaEstadoLectura?.text = ultimaLecturaEstado
+                    vistaEstadoLectura?.setTextColor(rojo)
                     if (modoReal && fallosConsecutivos >= 3) {
-                        val mensaje = error?.message ?: "sin respuesta OBD"
                         desconectarAdaptador()
                         estadoConexion = s("status_error", mensaje)
                         refrescarPantalla()

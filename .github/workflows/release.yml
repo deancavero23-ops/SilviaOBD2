@@ -63,8 +63,8 @@ jobs:
         run: |
           gradle :app:assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/SilviaOBD2-0.3.0.apk
-          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.0.apk
+             app/build/outputs/apk/release/SilviaOBD2-0.3.1.apk
+          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.1.apk
 
       - name: Verificar firma APK
         run: |
@@ -76,18 +76,25 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: SilviaOBD2-v0.3.0-firmada
-          path: app/build/outputs/apk/release/SilviaOBD2-0.3.0.apk
+          name: SilviaOBD2-v0.3.1-firmada
+          path: app/build/outputs/apk/release/SilviaOBD2-0.3.1.apk
 
       - name: Publicar en GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.0
-          name: Silvia OBD2 v0.3.0 (firmada)
+          tag_name: v0.3.1
+          name: Silvia OBD2 v0.3.1 (firmada)
           body: |
             APK firmada con el keystore de Silvia OBD2.
 
-            Novedades de esta versión:
+            Correcciones de esta versión:
+            - Los PID en vivo se envían ahora en grupos de 4 (órdenes de 10 bytes): compatible con el paquete BLE de 20 bytes. Antes una orden de 26 bytes podía truncarse y la pantalla se quedaba en "Leyendo PID…" sin datos.
+            - La pantalla Tiempo real muestra el estado de cada lectura: "Lectura real activa · BLE" o el error concreto, con color verde/rojo.
+            - El botón de actualización automática indica ON/OFF de forma explícita.
+            - La voz sigue el idioma elegido en la app (es/en/it); antes siempre usaba la voz italiana Lia aunque la interfaz estuviera en español.
+            - Se mantiene el texto "sin dato en esta ECU" para los PID no soportados.
+
+            Transportes heredados de v0.3.0:
             - Tres transportes reales: Bluetooth SPP, Bluetooth BLE (GATT UART) y WiFi/TCP. Modo Auto prueba los tres en orden.
             - Configuración tiene botones Auto / SPP / BLE / WiFi, buscador BLE y campos de IP y puerto para el adaptador WiFi.
             - Diagnóstico de conexión ampliado: modo elegido, WiFi guardado y dispositivos BLE en lista.
@@ -110,6 +117,6 @@ jobs:
             - Tablero digital estilo maqueta: velocidad, RPM, marcha, agua, voltaje y barras.
 
             Incluye 17 pantallas + menú, datos en vivo por Bluetooth SPP, BLE o WiFi/TCP, ELM327 Mode 01/02/03/04/06/09,
-            voz Lia, vibración, umbrales configurables (1-5 Hz), altitud GPS, grabación CSV y bitácora.
-            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2, v0.2.3 o v0.2.4: conserva la firma, se actualiza como una app normal.
-          files: app/build/outputs/apk/release/SilviaOBD2-0.3.0.apk
+            voz femenina del idioma elegido (Lia en italiano), vibración, umbrales configurables (1-5 Hz), altitud GPS, grabación CSV y bitácora.
+            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2, v0.2.3, v0.2.4 o v0.3.0: conserva la firma, se actualiza como una app normal.
+          files: app/build/outputs/apk/release/SilviaOBD2-0.3.1.apk

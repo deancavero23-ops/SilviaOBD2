@@ -29,7 +29,8 @@
     <string name="freq">⏱ Frequency: %1$d Hz</string>
     <string name="live_wait">Reading PID…</string>
     <string name="live_error">Live PID read error:</string>
-    <string name="voice_hint">Lia voice alerts and vibration · voice never reads emoji or icons</string>
+    <string name="live_ok">Live reading active · %1$s</string>
+    <string name="voice_hint">Female voice in the selected language (Lia in Italian) and vibration · voice never reads emoji or icons</string>
     <string name="clear_dtc">Clear DTC (simulated · confirms and logs)</string>
     <string name="clear_confirm_title">Confirm clear</string>
     <string name="clear_confirm_msg">Clear P0301 · P0171 · P0455? This will be recorded in the log. Clearing does not fix the cause.</string>
@@ -87,7 +88,7 @@
     <string name="label_registros">Saved samples</string>
     <string name="label_ruta">File</string>
     <string name="note_demo">Illustrative data until the adapter is connected.</string>
-    <string name="note_real">Data read from ELM327 over Bluetooth SPP.</string>
+    <string name="note_real">Data read from ELM327 over Bluetooth SPP, BLE or WiFi/TCP.</string>
     <string name="note_ev">OBD/CAN read only · no high voltage · no airbags/SRS · odometer untouched.</string>
     <string name="note_inyectores">General test and manual assistant. No electronic cut-off through ELM327.</string>
     <string name="note_clear">Clearing requires confirmation and is logged.</string>

@@ -29,7 +29,8 @@
     <string name="freq">⏱ Frecuencia: %1$d Hz</string>
     <string name="live_wait">Leyendo PID…</string>
     <string name="live_error">Error leyendo PID en vivo:</string>
-    <string name="voice_hint">Avisos con voz Lia y vibración · la voz no lee emoji ni iconos</string>
+    <string name="live_ok">Lectura real activa · %1$s</string>
+    <string name="voice_hint">Avisos con voz femenina del idioma elegido (Lia en italiano) y vibración · la voz no lee emoji ni iconos</string>
     <string name="clear_dtc">Borrar DTC (simulado · confirma y registra)</string>
     <string name="clear_confirm_title">Confirmar borrado</string>
     <string name="clear_confirm_msg">¿Borrar P0301 · P0171 · P0455? La operación quedará registrada en la bitácora. Borrar no repara la causa.</string>
@@ -87,7 +88,7 @@
     <string name="label_registros">Registros guardados</string>
     <string name="label_ruta">Archivo</string>
     <string name="note_demo">Datos ilustrativos hasta conectar el adaptador.</string>
-    <string name="note_real">Datos leídos del ELM327 por Bluetooth SPP.</string>
+    <string name="note_real">Datos leídos del ELM327 por Bluetooth SPP, BLE o WiFi/TCP.</string>
     <string name="note_ev">Solo lectura OBD/CAN · sin alta tensión · sin airbags/SRS · odómetro intacto.</string>
     <string name="note_inyectores">Prueba general y asistente manual. Nunca corte electrónico por ELM327.</string>
     <string name="note_clear">El borrado exige confirmación y queda registrado en bitácora.</string>

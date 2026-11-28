@@ -39,6 +39,33 @@ class Mode01ReaderTest {
     }
 
     @Test
+    fun mode01EnviaOrdenesCortasCompatiblesConBle() {
+        val transporte = object : ObdTransport {
+            override var isConnected: Boolean = false
+            val comandos = mutableListOf<String>()
+            private val simulado = SimulatedTransport()
+
+            override fun open() {
+                isConnected = true
+                simulado.open()
+            }
+
+            override fun send(command: String): String {
+                comandos.add(command)
+                return simulado.send(command)
+            }
+
+            override fun close() {
+                isConnected = false
+                simulado.close()
+            }
+        }
+        Mode01Reader(transporte).readLive()
+        assertTrue(transporte.comandos.size > 1)
+        assertTrue(transporte.comandos.all { it.length <= 20 })
+    }
+
+    @Test
     fun mode01SinRespuestaMarcaSinDato() {
         val snap = Mode01Reader(TransporteSinDatos()).readLive()
         assertEquals(LiveSnapshot.SIN_DATO, valor(snap, "rpm"))
