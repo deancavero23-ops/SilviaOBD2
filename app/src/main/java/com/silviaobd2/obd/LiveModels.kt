@@ -25,6 +25,7 @@ data class LiveSnapshot(
     fun nivelGeneral(): AlertLevel = when {
         metrics.any { it.level == AlertLevel.CRIT } -> AlertLevel.CRIT
         metrics.any { it.level == AlertLevel.WARN } -> AlertLevel.WARN
+        metrics.any { it.level == AlertLevel.UNKNOWN } -> AlertLevel.UNKNOWN
         else -> AlertLevel.OK
     }
 
@@ -45,6 +46,8 @@ data class LiveSnapshot(
                 crit.joinToString(", ") { "${it.label} ${it.value}" }
             warn.isNotEmpty() -> "⚠ POSIBLE FALLA: " +
                 warn.joinToString(", ") { "${it.label} ${it.value}" }
+            metrics.any { it.level == AlertLevel.UNKNOWN } ->
+                "Sin datos suficientes para evaluar todos los parámetros"
             else -> "✔ Todos los parámetros dentro de rango"
         }
     }
@@ -111,6 +114,15 @@ object Umbrales {
         }
         id == "tps" -> if (v > 90) AlertLevel.WARN else AlertLevel.OK
         id == "o2" -> if (v in 0.1..0.9) AlertLevel.OK else AlertLevel.WARN
+        id == "aceite" -> when {
+            v > 120 -> AlertLevel.CRIT
+            v > 105 -> AlertLevel.WARN
+            else -> AlertLevel.OK
+        }
+        id == "intake" -> if (v > 60) AlertLevel.WARN else AlertLevel.OK
+        id == "cattemp" -> if (v > 900) AlertLevel.WARN else AlertLevel.OK
+        id == "fuelpressure" -> if (v < 200) AlertLevel.WARN else AlertLevel.OK
+        id == "map" -> if (v < 20 || v > 250) AlertLevel.WARN else AlertLevel.OK
         else -> AlertLevel.OK
     }
 }

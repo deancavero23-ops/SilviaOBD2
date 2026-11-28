@@ -251,4 +251,14 @@ Manual assistant: follow the manufacturer firing order.</string>
     <string name="iny_dtc_title">Ignition and mixture codes</string>
     <string name="note_iny_seguridad">Do not disconnect injectors on a hot engine or for long: you can damage the catalytic converter. The general test is read-only and the manual assistant is a guide, never an electronic command.</string>
     <string name="btn_sensores">View all sensors</string>
+    <string name="label_demo">Alert demo</string>
+    <string name="btn_demo_extremo_on">Out-of-range demo: ON</string>
+    <string name="btn_demo_extremo_off">Out-of-range demo: off</string>
+    <string name="note_demo_extremo">Turn this on without a car to see 6800 rpm, 150 °C coolant, 10.8 V and LTFT +25 %: rows turn red/amber, the voice speaks and the phone vibrates. Data is still simulated.</string>
+    <string name="note_sensor_demo">With the out-of-range demo on you will see dozens of PIDs and critical alerts. In the car, the list comes from 0100/0120/0140/0160: only PIDs declared by your ECU are queried.</string>
+    <string name="mode06_resumen">Mode 06 results: %1$d · distinct monitors: %2$d</string>
+    <string name="mode06_fila">TID %1$d · value %2$d · min %3$d · max %4$d · %5$s</string>
+    <string name="mode06_fuera">out of range</string>
+    <string name="mode06_dentro">in range</string>
+    <string name="note_mode06">Each MID is a monitor (misfire, fuel, comprehensive components, catalyst, O2). Value, min and max come from the ECU; this is not an official emissions test or a gas measurement.</string>
 </resources>

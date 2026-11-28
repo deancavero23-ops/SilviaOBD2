@@ -59,4 +59,21 @@ class SafetyFeaturesTest {
     fun bitacoraVaciaDaMensajeExplicito() {
         assertEquals("Sin registros todavía", Bitacora().formato())
     }
+
+    @Test
+    fun sinDatoNoSePresentaComoTodoCorrecto() {
+        val snap = LiveSnapshot("SIMULADO", listOf(Metric("rpm", "RPM", "sin dato", MetricSource.OBD, AlertLevel.UNKNOWN)))
+        assertEquals(AlertLevel.UNKNOWN, snap.nivelGeneral())
+        assertTrue(snap.aviso().contains("Sin datos suficientes"))
+    }
+
+    @Test
+    fun alertaCriticaGanaSobreAviso() {
+        val snap = LiveSnapshot("SIMULADO", listOf(
+            Metric("coolant", "Agua", "150 °C", MetricSource.OBD, AlertLevel.CRIT),
+            Metric("stft", "STFT", "+25 %", MetricSource.OBD, AlertLevel.WARN)
+        ))
+        assertEquals(AlertLevel.CRIT, snap.nivelGeneral())
+        assertTrue(snap.aviso().contains("FALLO CRÍTICO"))
+    }
 }

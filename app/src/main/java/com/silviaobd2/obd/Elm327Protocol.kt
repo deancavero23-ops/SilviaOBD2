@@ -64,15 +64,44 @@ class Elm327Protocol(private val transport: ObdTransport) {
         )
     }
 
+    /**
+     * Mode 06 puede llegar en varios frame (ISO-TP). Se unen los datos útiles
+     * y se leen grupos de 5 bytes: MID, TID, valor, mínimo y máximo.
+     */
     fun readMode06(): List<Mode06Result> {
-        val bytes = payloadBytes(send("06"), "46")
+        val datos = mutableListOf<Int>()
+        send("06").lines().forEach { linea ->
+            val hex = normalizar(linea)
+            if (hex.isEmpty()) return@forEach
+            val inicioContinuacion = listOf("21", "22", "23")
+                .mapNotNull { hex.indexOf(it, 3).takeIf { pos -> pos >= 0 } }
+                .minOrNull()
+            val datosLinea = when {
+                hex.startsWith("21") || hex.startsWith("22") || hex.startsWith("23") ->
+                    hex.substring(2)
+                inicioContinuacion != null -> hex.substring(inicioContinuacion + 2)
+                hex.contains("46") -> hex.substring(hex.indexOf("46") + 2)
+                else -> ""
+            }
+            var i = 0
+            while (i + 1 < datosLinea.length) {
+                datosLinea.substring(i, i + 2).toIntOrNull(16)?.let { datos.add(it) }
+                i += 2
+            }
+        }
+
         val resultado = mutableListOf<Mode06Result>()
         var i = 0
-        while (i + 4 < bytes.size) {
-            val mid = bytes[i] and 0xFF
-            val tid = bytes[i + 1] and 0xFF
-            val valor = ((bytes[i + 2] and 0xFF) shl 8) or (bytes[i + 3] and 0xFF)
-            resultado.add(Mode06Result(mid, tid, valor))
+        while (i + 4 < datos.size) {
+            resultado.add(
+                Mode06Result(
+                    mid = datos[i] and 0xFF,
+                    tid = datos[i + 1] and 0xFF,
+                    value = datos[i + 2] and 0xFF,
+                    min = datos[i + 3] and 0xFF,
+                    max = datos[i + 4] and 0xFF
+                )
+            )
             i += 5
         }
         return resultado

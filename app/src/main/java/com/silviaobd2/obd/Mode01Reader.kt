@@ -10,28 +10,27 @@ class Mode01Reader(
     private val transport: ObdTransport,
     private val origen: String = "SIMULADO",
     private val altitud: String? = null,
-    private val rendimiento: Double = 0.28
+    private val rendimiento: Double = 0.28,
+    pidInfo: PidInfo? = null
 ) {
 
-    /** Longitud en bytes de los datos de cada PID soportado. */
-    private val longitudes = mapOf(
-        0x04 to 1,  // carga del motor
-        0x05 to 1,  // temperatura del refrigerante
-        0x06 to 1,  // STFT banco 1
-        0x07 to 1,  // LTFT banco 1
-        0x0C to 2,  // rpm
-        0x0D to 1,  // velocidad
-        0x11 to 1,  // TPS
-        0x2F to 1,  // nivel de combustible
-        0x42 to 2,  // voltaje de la ECU
-        0x10 to 2,  // MAF
-        0x14 to 2,  // sensor O2 banco 1 sensor 1
-        0x5E to 2,  // caudal de combustible
-        0x5C to 1,  // temperatura de aceite del motor (A-40)
-        0xA6 to 4   // odómetro J1979 (32 bits / 10), si la ECU lo expone
-    )
+    private companion object {
+        /** PID que ya tienen una métrica propia y no se duplican en la lista extendida. */
+        val BASE = setOf(
+            0x04, 0x05, 0x06, 0x07, 0x0C, 0x0D, 0x11, 0x2F,
+            0x42, 0x10, 0x14, 0x5E, 0x5C, 0xA6
+        )
+    }
 
-    private val pidOrder = longitudes.keys.sorted()
+    private val longitudes = PidCatalog.definiciones.mapValues { it.value.bytes }
+
+    /** Con scan previo se consultan los PID declarados por la ECU; sin él, el conjunto básico. */
+    private val pidOrder: List<Int> = pidInfo?.soportados
+        ?.filter { it in longitudes }
+        ?.sorted()
+        ?.takeIf { it.isNotEmpty() }
+        ?: longitudes.keys.filter { it in BASE }.sorted()
+
     private val es = Locale("es", "ES")
 
     fun readLive(): LiveSnapshot {
@@ -99,7 +98,24 @@ class Mode01Reader(
             Metric("altitud", "Altitud", altitud ?: sinDato, MetricSource.GPS, AlertLevel.UNKNOWN)
         )
 
-        return LiveSnapshot(origen, metricas)
+        // Sensores adicionales declarados por la ECU, con la misma escala que usa Car Scanner
+        // para los PID estándar. Si el PID no responde, se marca como sin dato.
+        val metricasCompletas = metricas.toMutableList()
+        for (pid in pidOrder) {
+            if (pid in BASE) continue
+            val valor = PidCatalog.valor(pid, v[pid]) ?: continue
+            metricasCompletas.add(
+                Metric(
+                    "pid_%02X".format(Locale.ROOT, pid),
+                    PidCatalog.describe(pid),
+                    valor.texto,
+                    MetricSource.OBD,
+                    Umbrales.nivel(valor.nivelId, valor.numero)
+                )
+            )
+        }
+
+        return LiveSnapshot(origen, metricasCompletas)
     }
 
     private fun trim(bytes: List<Int>?): Double? =
@@ -138,6 +154,14 @@ class Mode01Reader(
             }
             salida[pid] = datos
             i = hex.indexOf("41", fin)
+        }
+        // Respuesta de un solo PID: "41 05 80" se transforma en la forma anterior.
+        if (salida.isEmpty() && hex.startsWith("41") && hex.length >= 6) {
+            val pid = hex.substring(2, 4).toIntOrNull(16)
+            val bytes = longitudes[pid]?.let { n ->
+                (0 until n).mapNotNull { hex.substring(4 + it * 2, 6 + it * 2).toIntOrNull(16) }
+            }
+            if (pid != null && bytes != null && bytes.size == longitudes[pid]) salida[pid] = bytes
         }
         return salida
     }

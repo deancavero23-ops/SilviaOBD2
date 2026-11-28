@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Silvia OBD2 · descarga v0.3.4 firmada</title>
+  <title>Silvia OBD2 · descarga v0.3.5 firmada</title>
   <style>
     :root {
       --fondo: #0B0B0C;
@@ -81,33 +81,35 @@
 <body>
   <main>
     <h1>Silvia OBD2</h1>
-    <p class="sub">Diagnóstico OBD2 universal · no afiliado a Nissan · v0.3.4 firmada con capacidades reales de la ECU, A/C y comprobacion de inyectores</p>
+    <p class="sub">Diagnóstico OBD2 universal · no afiliado a Nissan · v0.3.5 firmada con sensores completos, emisiones y demo de alertas</p>
 
     <section class="card">
       <div class="qr-wrap">
-        <img src="assets/qr-descarga-v0.3.4.png" alt="QR de descarga de Silvia OBD2 v0.3.4">
+        <img src="assets/qr-descarga-v0.3.5.png" alt="QR de descarga de Silvia OBD2 v0.3.5">
       </div>
       <p class="hint">Escanea con la cámara de tu Android o toca el botón.</p>
-      <a class="boton" href="https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.4/SilviaOBD2-0.3.4.apk">Descargar APK firmada v0.3.4</a>
+      <a class="boton" href="https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.5/SilviaOBD2-0.3.5.apk">Descargar APK firmada v0.3.5</a>
     </section>
 
     <section class="card">
       <strong>Instalación en el celular</strong>
       <ol>
-        <li>Descarga el archivo <code>SilviaOBD2-0.3.4.apk</code>.</li>
-        <li>Si ya tenías la v0.1, instala encima: conserva la misma firma y no pierdes la bitácora.</li>
+        <li>Descarga el archivo <code>SilviaOBD2-0.3.5.apk</code>.</li>
+        <li>Si ya tenías la v0.3.4 o anterior, instala encima: conserva la misma firma y no pierdes la bitácora.</li>
         <li>Si el navegador pide permiso, activa «Instalar aplicaciones desconocidas» solo para ese navegador.</li>
         <li>Abre Silvia OBD2 y entra en <strong>Configuración</strong>.</li>
-        <li>Vincula tu adaptador <strong>ELM327 Bluetooth (BLT)</strong> en Android, toca «↻ Buscar dispositivos» y elige <strong>ELM327 · &lt;MAC&gt;</strong>.</li>
-        <li>Si aparece un auricular o car-kit, se marca como <strong>Audio · no es OBD2</strong> y no sirve: selecciona el adaptador que responda a <strong>ATZ</strong>.</li>
-        <li>Toca «▶ Probar adaptador (ATZ)» y después «▶ Escanear con Bluetooth».</li>
+        <li>Cierra Car Scanner con <strong>Forzar detención</strong>: el adaptador atiende una sola conexión.</li>
+        <li>Vincula tu adaptador <strong>ELM327 BLE (bluethoo le 4.0)</strong> en Android, toca «↻ Buscar dispositivos BLE» y elige el adaptador.</li>
+        <li>Toca «▶ Probar adaptador (ATZ)» y después, en <strong>9. ECU/VIN</strong>, «▶ Escanear con Bluetooth» para capturar los sensores reales.</li>
+        <li>En <strong>3. Todos los sensores</strong> compara con Car Scanner; lo que tu ECU no declare dice <strong>sin dato en esta ECU</strong>.</li>
+        <li>En <strong>8. Configuración</strong> activa la <strong>demo fuera de rango</strong> sin coche para ver colores, voz y vibración.</li>
       </ol>
-      <p class="aviso">Incluye 17 pantallas + menú, Bluetooth real y datos simulados solo cuando no hay adaptador. En v0.3.4 hay capacidades reales de la ECU, A/C y comprobacion de bobinas/inyectores; en v0.3.3 hay consulta PID individual, colores por métrica, modelo del carro, kilometraje y service CVT; en v0.3.2 hay tablero de relojes digitales y voz según idioma; en v0.3.0 hay modos Auto/SPP/BLE/WiFi, buscador BLE y WiFi/TCP; en v0.2.3 hay un botón de diagnóstico Bluetooth; en v0.2.2 la prueba ATZ ya no bloquea la interfaz. Aún falta cotejar VIN/códigos en el coche.</p>
+      <p class="aviso">Incluye 17 pantallas + menú, Bluetooth SPP/BLE y WiFi/TCP reales. En v0.3.5 hay sensores declarados por la ECU, Mode 06 con valor/mín/máx y demo de alertas; en v0.3.4 hay capacidades reales de la ECU, A/C y comprobación de inyectores; en v0.3.3 hay consulta PID individual; en v0.3.2 hay tablero de relojes digitales y voz según idioma; en v0.3.0 hay modos Auto/SPP/BLE/WiFi. Aún falta cotejar VIN/códigos en el coche.</p>
     </section>
 
     <section class="card">
       <strong>Verificación</strong>
-      <code>6CDBAE3F42453CE85AE553CCD4875DD242E11F0EACC1193E4AF0016CCC93C1D8</code>
+      <code>PENDIENTE-CI</code>
       <p class="pie">Firma v2 · RSA 2048 · CN=Silvia OBD2</p>
     </section>
   </main>

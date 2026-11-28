@@ -251,4 +251,14 @@ Procedura manuale: seguire l’ordine di accensione del costruttore.</string>
     <string name="iny_dtc_title">Codici di accensione e miscela</string>
     <string name="note_iny_seguridad">Non scollegare gli iniettori a motore caldo o per molto tempo: puoi danneggiare il catalizzatore. Il test generale e solo lettura e l assistente manuale e una guida, mai un comando elettronico.</string>
     <string name="btn_sensores">Vedi tutti i sensori</string>
+    <string name="label_demo">Demo degli allarmi</string>
+    <string name="btn_demo_extremo_on">Demo fuori intervallo: ATTIVA</string>
+    <string name="btn_demo_extremo_off">Demo fuori intervallo: disattivata</string>
+    <string name="note_demo_extremo">Attiva senza auto per vedere 6800 rpm, 150 °C refrigerante, 10,8 V e LTFT +25 %: le righe diventano rosse/gialle, la voce parla e il telefono vibra. I dati restano simulati.</string>
+    <string name="note_sensor_demo">Con la demo fuori intervallo vedi decine di PID e allarmi critici. In auto la lista arriva da 0100/0120/0140/0160: vengono richiesti solo i PID dichiarati dalla ECU.</string>
+    <string name="mode06_resumen">Risultati Mode 06: %1$d · monitor distinti: %2$d</string>
+    <string name="mode06_fila">TID %1$d · valore %2$d · min %3$d · max %4$d · %5$s</string>
+    <string name="mode06_fuera">fuori intervallo</string>
+    <string name="mode06_dentro">nell intervallo</string>
+    <string name="note_mode06">Ogni MID e un monitor (misfire, carburante, componenti, catalizzatore, O2). Valore, min e max arrivano dalla ECU; non e un test ufficiale delle emissioni ne una misura dei gas.</string>
 </resources>

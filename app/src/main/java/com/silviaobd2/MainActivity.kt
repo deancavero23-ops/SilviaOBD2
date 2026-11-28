@@ -91,6 +91,7 @@ class MainActivity : Activity() {
     private var frecuencia = 2
     private var pantalla = "tablero"
     private var modoReal = false
+    private var demoExtremo = false
     private var transporteReal: ObdTransport? = null
     private var modoConexion = MODO_AUTO
     private var dispositivos: List<BluetoothDevice> = emptyList()
@@ -653,6 +654,7 @@ class MainActivity : Activity() {
         agregar(s("note_colores"), 11f, gris, top = 6)
         agregar(s("note_ac"), 11f, gris, top = 6)
         agregar(s("note_bobinas"), 11f, gris, top = 6)
+        agregar(s("note_sensor_demo"), 11f, if (demoExtremo) rojo else gris, top = 8)
     }
 
     private fun pantallaDtc() {
@@ -891,6 +893,18 @@ class MainActivity : Activity() {
 
         agregar(s("label_gps") + " " + (altitudGps ?: LiveSnapshot.SIN_DATO), 12f, gris, top = 12)
         agregarBoton(s("btn_gps"), { activarGps(true) }, top = 8)
+        agregar(s("label_demo"), 13f, amarillo, true, 14)
+        agregarBoton(
+            s(if (demoExtremo) "btn_demo_extremo_on" else "btn_demo_extremo_off"),
+            {
+                demoExtremo = !demoExtremo
+                refrescarPantalla()
+            },
+            if (demoExtremo) rojo else gris,
+            if (demoExtremo) blanco else fondo,
+            8
+        )
+        agregar(s("note_demo_extremo"), 11f, gris, top = 6)
         agregar(s("note_colores"), 11f, gris, top = 10)
     }
 
@@ -951,15 +965,30 @@ class MainActivity : Activity() {
         agregar("${s("label_readiness")}: ${informe?.readiness ?: LiveSnapshot.SIN_DATO}", 13f, verde, top = 8)
         agregar(s("label_coolant_check", metrica("coolant"), estadoPid(0x05)), 13f, amarillo, top = 10)
         agregar(s("label_sensores_ecu", sensoresSoportados()), 12f, blanco, top = 6)
-        agregar(s("label_modo06"), 12f, amarillo, true, 12)
-        val texto = if (informe?.mode06?.isEmpty() != false) {
-            LiveSnapshot.SIN_DATO
+
+        agregar(s("label_modo06"), 13f, amarillo, true, 14)
+        val resultados = informe?.mode06.orEmpty()
+        if (resultados.isEmpty()) {
+            agregar(LiveSnapshot.SIN_DATO, 13f, gris, top = 8)
         } else {
-            informe.mode06.joinToString("\n") { "MID ${it.mid} · TID ${it.tid} = ${it.value}" }
+            agregar(s("mode06_resumen", resultados.size, resultados.groupBy { it.mid }.size), 12f, verde, top = 6)
+            resultados.groupBy { it.mid }.forEach { (mid, lista) ->
+                agregar(PidCatalog.midNombre(mid), 13f, amarillo, true, 12)
+                lista.forEach { r ->
+                    val fuera = r.max > 0 && r.value > r.max || r.min > 0 && r.value < r.min
+                    val f = agregar(
+                        s("mode06_fila", r.tid, r.value, r.min, r.max, s(if (fuera) "mode06_fuera" else "mode06_dentro")),
+                        12f,
+                        if (fuera) rojo else verde,
+                        top = 4
+                    )
+                    f.typeface = Typeface.MONOSPACE
+                }
+            }
         }
-        val vista = agregar(texto, 13f, blanco, top = 8)
-        vista.typeface = Typeface.MONOSPACE
-        agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 12)
+        agregar(s("note_mode06"), 11f, gris, top = 10)
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, verde, fondo, 12)
+        agregarBoton(s("btn_sensores"), { mostrarPantalla("sensores") }, top = 8)
     }
 
     private fun pantallaKilometraje() {
@@ -1123,7 +1152,7 @@ class MainActivity : Activity() {
                     val transporte = if (modoReal && transporteReal?.isConnected == true) {
                         transporteReal!!
                     } else {
-                        SimulatedTransport()
+                        SimulatedTransport(demoExtremo)
                     }
                     val origen = when (transporte) {
                         is BluetoothElm327Transport -> "BLUETOOTH"
@@ -1131,8 +1160,13 @@ class MainActivity : Activity() {
                         is WifiElm327Transport -> "WIFI"
                         else -> "SIMULADO"
                     }
-                    snap = Mode01Reader(transporte, origen, altitudGps, umbrales.rendimiento)
-                        .readLive()
+                    snap = Mode01Reader(
+                        transporte,
+                        origen,
+                        altitudGps,
+                        umbrales.rendimiento,
+                        ultimoInforme?.pidInfo
+                    ).readLive()
                 }
             } catch (e: Exception) {
                 error = e
@@ -2085,7 +2119,7 @@ class MainActivity : Activity() {
                         transporteReal ?: throw ObdException("Adaptador desconectado")
                     }
                 } else {
-                    SimulatedTransport()
+                    SimulatedTransport(demoExtremo)
                 }
                 val informe = synchronized(bloqueo) {
                     Elm327Protocol(transporte).fullScan(closeTransport = !real)
@@ -2125,7 +2159,7 @@ class MainActivity : Activity() {
                         transporteReal ?: throw ObdException("Adaptador desconectado")
                     }
                 } else {
-                    SimulatedTransport().also { transporteDemo = it }
+                    SimulatedTransport(demoExtremo).also { transporteDemo = it }
                 }
                 resultado = synchronized(bloqueo) {
                     val protocolo = Elm327Protocol(transporte)

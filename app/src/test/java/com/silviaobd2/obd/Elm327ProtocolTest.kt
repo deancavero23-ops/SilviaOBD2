@@ -39,10 +39,26 @@ class Elm327ProtocolTest {
         val resultados = protocolo().readMode06()
         val cilindro1 = resultados.first { it.mid == 1 && it.tid == 1 }
         val cilindro4 = resultados.first { it.mid == 1 && it.tid == 4 }
-        assertEquals(5, resultados.size)
+        val catalizador = resultados.first { it.mid == 4 && it.tid == 1 }
+        assertEquals(200, catalizador.value)
+        assertEquals(6, resultados.size)
         assertEquals(42, cilindro1.value)
-        assertEquals(1, cilindro4.value)
+        assertEquals(0, cilindro1.min)
+        assertEquals(255, cilindro1.max)
+        assertEquals(30, cilindro4.value)
         assertEquals(0, resultados.first { it.mid == 2 && it.tid == 1 }.value)
+    }
+
+    @Test
+    fun modo06ExtremoMarcaFueraDeRango() {
+        val p = Elm327Protocol(SimulatedTransport(extremo = true))
+        p.initialize()
+        val resultados = p.readMode06()
+        assertEquals(8, resultados.size)
+        val primero = resultados.first()
+        assertEquals(255, primero.value)
+        assertEquals(100, primero.max)
+        assertTrue(primero.value > primero.max)
     }
 
     @Test

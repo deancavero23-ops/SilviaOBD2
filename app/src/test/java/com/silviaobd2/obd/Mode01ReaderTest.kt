@@ -104,4 +104,45 @@ class Mode01ReaderTest {
         val snap = Mode01Reader(SimulatedTransport()).readLive()
         assertTrue(snap.resumen().contains("ATF sin dato en esta ECU"))
     }
+
+    @Test
+    fun demoExtremaDisparaCriticosYOtrosPid() {
+        val snap = Mode01Reader(SimulatedTransport(extremo = true)).readLive()
+        assertEquals(AlertLevel.CRIT, snap.metrics.first { it.id == "coolant" }.level)
+        assertEquals(AlertLevel.CRIT, snap.metrics.first { it.id == "voltage" }.level)
+        assertEquals(AlertLevel.CRIT, snap.metrics.first { it.id == "rpm" }.level)
+        assertEquals(AlertLevel.CRIT, snap.nivelGeneral())
+        assertTrue(snap.metrics.any { it.id == "pid_3C" })
+        assertTrue(snap.metrics.any { it.id == "pid_44" })
+        assertTrue(snap.metrics.any { it.id == "pid_45" })
+        assertTrue(snap.metrics.any { it.id == "pid_46" })
+    }
+
+    @Test
+    fun conScanSePidenSoloPidsDeclarados() {
+        val transporte = object : ObdTransport {
+            override var isConnected: Boolean = false
+            val comandos = mutableListOf<String>()
+            private val simulado = SimulatedTransport()
+
+            override fun open() {
+                isConnected = true
+                simulado.open()
+            }
+
+            override fun send(command: String): String {
+                comandos.add(command)
+                return simulado.send(command)
+            }
+
+            override fun close() {
+                isConnected = false
+                simulado.close()
+            }
+        }
+        val pidInfo = PidInfo("BE1FA813", listOf(0x04, 0x05, 0x0D, 0x0F, 0x11, 0x42))
+        val snap = Mode01Reader(transporte, pidInfo = pidInfo).readLive()
+        assertEquals(listOf("0104", "0105", "010D", "010F", "0111", "0142"), transporte.comandos)
+        assertEquals("50 °C", valor(snap, "pid_0F"))
+    }
 }

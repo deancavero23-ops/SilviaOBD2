@@ -251,4 +251,14 @@ Asistente manual: seguir orden de encendido del fabricante.</string>
     <string name="iny_dtc_title">Códigos de encendido y mezcla</string>
     <string name="note_iny_seguridad">No desconectes inyectores con el motor caliente ni durante mucho tiempo: puedes dañar el catalizador. La prueba general es solo lectura y el asistente manual es una guía, nunca una orden electrónica.</string>
     <string name="btn_sensores">Ver todos los sensores</string>
+    <string name="label_demo">Demostración de alertas</string>
+    <string name="btn_demo_extremo_on">Demo fuera de rango: ACTIVADA</string>
+    <string name="btn_demo_extremo_off">Demo fuera de rango: desactivada</string>
+    <string name="note_demo_extremo">Activa esto sin coche para ver 6800 rpm, 150 °C de agua, 10,8 V y LTFT +25 %: las filas se ponen rojas/ámbar, suena la voz y vibra. Los datos siguen siendo simulados.</string>
+    <string name="note_sensor_demo">Con la demo fuera de rango activa verás decenas de PID y avisos críticos. Con el coche, la lista sale de 0100/0120/0140/0160: solo se consultan los PID que tu ECU declara.</string>
+    <string name="mode06_resumen">Resultados Mode 06: %1$d · monitores distintos: %2$d</string>
+    <string name="mode06_fila">TID %1$d · valor %2$d · mín %3$d · máx %4$d · %5$s</string>
+    <string name="mode06_fuera">fuera de rango</string>
+    <string name="mode06_dentro">dentro de rango</string>
+    <string name="note_mode06">Cada MID es un monitor (encendido, combustible, componentes, catalizador, O2). Valor, mínimo y máximo los da la ECU; no es un test oficial de emisiones ni una medición de gas.</string>
 </resources>

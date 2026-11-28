@@ -63,8 +63,8 @@ jobs:
         run: |
           gradle :app:assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/SilviaOBD2-0.3.4.apk
-          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.4.apk
+             app/build/outputs/apk/release/SilviaOBD2-0.3.5.apk
+          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.5.apk
 
       - name: Verificar firma APK
         run: |
@@ -76,48 +76,38 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: SilviaOBD2-v0.3.4-firmada
-          path: app/build/outputs/apk/release/SilviaOBD2-0.3.4.apk
+          name: SilviaOBD2-v0.3.5-firmada
+          path: app/build/outputs/apk/release/SilviaOBD2-0.3.5.apk
 
       - name: Publicar en GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.4
-          name: Silvia OBD2 v0.3.4 (firmada)
+          tag_name: v0.3.5
+          name: Silvia OBD2 v0.3.5 (firmada)
           body: |
             APK firmada con el keystore de Silvia OBD2.
 
-            Correcciones de esta versión:
-            - Pantalla ECU/VIN con "Lo que tu ECU reporta": decodifica 0100/0120/0140/0160 y lista los sensores reales (RPM, refrigerante, MAF, TPS, trims, voltaje…). Si un rango no responde, se omite; nunca se inventa un PID.
-            - Línea específica de refrigerante (0105): muestra el valor vivo y si la ECU declara o no ese PID. Así se distingue "no conectó" de "esta ECU no lo expone".
-            - Aire acondicionado: se indica explícitamente "sin dato en esta ECU". El A/C no tiene PID OBD estándar; está en la ECU de carrocería/HVAC y requiere escáner del fabricante o PID personalizado con cabecera.
-            - Bobinas e inyectores: se indica que OBD no da voltaje de bobina ni corriente de inyector por cilindro. La pantalla Inyectores muestra P0301-P0304 y contadores Mode 06 por cilindro, con guía de lámpara noid/osciloscopio/escáner bidireccional. Silvia sigue sin cortar inyectores.
-            - Heredado de v0.3.3: PID consultados uno por uno (010C, 010D, 0105…), color propio por métrica, 015C aceite motor, 01A6 odómetro si existe, borrado DTC con relectura, modelo del carro, kilometraje y recordatorio local de CVT sin reset de TCM.
-            - Se mantiene el tablero de relojes digitales, el origen real (BLUETOOTH/BLE/WIFI/SIMULADO), el estado de lectura, el botón ON/OFF y la voz en el idioma elegido.
+            Novedades de esta versión:
+            - "Todos los sensores" muestra los PID numéricos que la ECU declara en 0100/0120/0140/0160, con su escala real y etiqueta OBD/CALC/GPS. Antes solo salían las métricas básicas; ahora se consultan también presión de riel, MAP, avance, temperatura de aire/ambiente/catalizador, lambdas, trims B2, running time, distancia y mariposa relativa, entre otros. Si un PID no responde: "sin dato en esta ECU".
+            - Sin scan previo se mantiene el conjunto básico compatible con BLE/clones; con scan, Mode01Reader consulta solo los PID declarados por tu ECU.
 
-            Transportes heredados de v0.3.0:
-            - Tres transportes reales: Bluetooth SPP, Bluetooth BLE (GATT UART) y WiFi/TCP. Modo Auto prueba los tres en orden.
-            - Configuración tiene botones Auto / SPP / BLE / WiFi, buscador BLE y campos de IP y puerto para el adaptador WiFi.
-            - Diagnóstico de conexión ampliado: modo elegido, WiFi guardado y dispositivos BLE en lista.
-            - Handshake ATZ más tolerante con clones ELM327: se acepta cualquier respuesta no vacía que no sea un error.
-            - Se conservan el selector de idioma y las mejoras de v0.2.4.
-            - Selector de idioma en Configuración: Español (predeterminado), English e Italiano. La app ya no depende del idioma del sistema.
-            - La lectura en vivo se hace en segundo plano: corrige el diálogo "La app no responde" al conectar el ELM327 Bluetooth.
-            - Al elegir el OBD2 en el desplegable ya no salta al car-kit: se conserva la selección por dirección MAC y los dispositivos de audio no aparecen en la lista.
-            - Conectar desde el tablero usa el último adaptador elegido en Configuración.
-            - Nuevo botón "Ver diagnóstico Bluetooth": muestra permisos, Bluetooth activo, vinculados en Android, lista de Silvia, seleccionado y último error ATZ.
-            - La pantalla ya no vuelve arriba al refrescarse: se conserva la posición del ScrollView y los botones muestran Toast con el estado.
-            - Corregido el bloqueo de la interfaz al probar ATZ: el handshake ya no mantiene el cerrojo compartido con la lectura en vivo.
-            - Los comandos de inicialización usan timeout corto (3 s); ATZ conserva 8 s.
-            - Si Android no encuentra el OBD2, Silvia tampoco puede: el adaptador debe estar enchufado, con contacto y con LED encendido.
-            - "Sin dispositivos vinculados" indica que hay que emparejar el ELM327 BLT en Ajustes de Android. Silvia no empareja; Android sí.
-            - Búsqueda Bluetooth de dispositivos cercanos, además de los ya vinculados.
-            - Permisos BLUETOOTH_CONNECT + BLUETOOTH_SCAN solicitados correctamente.
-            - Los dispositivos de audio (auriculares/car-kit) se marcan como "Audio · no es OBD2" y se rechazan al conectar.
-            - Menú de 17 pantallas siempre accesible desde la barra superior.
-            - Tablero digital estilo maqueta: velocidad, RPM, marcha, agua, voltaje y barras.
+            - Prueba de emisiones ampliada: Mode 06 lee grupos completos de 5 bytes (MID, TID, valor, mínimo y máximo), admite varios frame ISO-TP y agrupa los resultados por monitor. La pantalla Emisiones indica cuántos monitores hay y marca "fuera de rango" cuando valor > máx o valor < mín.
 
-            Incluye 17 pantallas + menú, datos en vivo por Bluetooth SPP, BLE o WiFi/TCP, ELM327 Mode 01/02/03/04/06/09,
-            voz femenina del idioma elegido (Lia en italiano), vibración, umbrales configurables (1-5 Hz), altitud GPS, grabación CSV y bitácora.
-            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2, v0.2.3, v0.2.4, v0.3.0, v0.3.1, v0.3.2 o v0.3.3: conserva la firma, se actualiza como una app normal.
-          files: app/build/outputs/apk/release/SilviaOBD2-0.3.4.apk
+            - Demo de alertas fuera de rango: en Configuración hay un botón "Demo fuera de rango". Sin coche, simula 6800 rpm, 150 °C de refrigerante, 10,8 V, LTFT +25 %, aceite 145 °C y catalizador 950 °C. Las filas se ponen rojas/ámbar, el estado pasa a FALLO CRÍTICO, vibra el teléfono y la voz lee el aviso sin emoji. Sigue siendo dato simulado y nunca se presenta como real.
+            - "Sin dato" ya no se resume como "todo correcto": ahora dice "Sin datos suficientes para evaluar todos los parámetros" y el color general es gris.
+
+            - Heredado de v0.3.4: pantalla ECU/VIN con capacidades reales y línea específica de refrigerante (0105); A/C marcado "sin dato en esta ECU"; bobinas/inyectores sin voltaje/corriente por cilindro, con P0301-P0304 y contadores Mode 06 por cilindro en la pantalla Inyectores. Silvia nunca corta inyectores ni hace reset de TCM.
+            - Heredado de v0.3.3: PID consultados uno por uno, color propio por métrica, 015C aceite motor, 01A6 odómetro si existe, borrado DTC con relectura, modelo del carro, kilometraje y recordatorio local de CVT.
+            - Heredado de v0.3.2: tablero de relojes digitales, origen real (BLUETOOTH/BLE/WIFI/SIMULADO), estado de lectura, botón ON/OFF y voz en el idioma elegido.
+            - Transportes Bluetooth SPP, BLE (GATT UART) y WiFi/TCP; modo Auto; buscador BLE; handshake tolerante con clones ELM327.
+            - 17 pantallas + menú, 1-5 Hz, umbrales configurables, altitud GPS, grabación CSV y bitácora. Sin anuncios ni telemetría.
+
+            Cómo probarlo en el coche:
+            1. Cierra Car Scanner con "Forzar detención"; el adaptador atiende una sola conexión.
+            2. Instala la v0.3.5 encima de la v0.3.4. En Configuración deja Auto o elige BLE.
+            3. Entra en 9. ECU/VIN y pulsa "Escanear con Bluetooth" para capturar los sensores reales y el estado de 0105.
+            4. Vuelve a 3. Todos los sensores y compara con Car Scanner. Los PID que tu ECU no declare seguirán diciendo "sin dato en esta ECU".
+            5. En 12. Emisiones verás los MID/TID de Mode 06 con valor/mín/máx. En 8. Configuración puedes activar la demo fuera de rango para comprobar colores, vibración y voz sin arrancar el coche.
+
+            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2, v0.2.3, v0.2.4, v0.3.0, v0.3.1, v0.3.2, v0.3.3 o v0.3.4: conserva la firma, se actualiza como una app normal.
+          files: app/build/outputs/apk/release/SilviaOBD2-0.3.5.apk

@@ -16,10 +16,13 @@ data class FreezeFrame(
     val voltage: Double?
 )
 
+/** Resultado de monitor Mode 06: valor medido y límites que reporta la ECU. */
 data class Mode06Result(
     val mid: Int,
     val tid: Int,
-    val value: Int
+    val value: Int,
+    val min: Int = 0,
+    val max: Int = 0
 )
 
 /** Capacidades reales declaradas por la ECU en Mode 01 PID 00/20/40/60. */

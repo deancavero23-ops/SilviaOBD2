@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Silvia OBD2 · demo completa v0.3.4</title>
+<title>Silvia OBD2 · demo completa v0.3.5</title>
 <style>
   :root{
     --bg:#0B0B0C; --panel:#141518; --green:#39FF14; --amber:#FFD400;
@@ -57,10 +57,10 @@
 <body>
 <div class="wrap">
 <header>
-  <h1>SILVIA OBD2 · v0.3.4</h1>
+  <h1>SILVIA OBD2 · v0.3.5</h1>
   <div class="sub">Diagnóstico OBD2 universal · no afiliado a Nissan · demo de las 18 secciones</div>
 </header>
-<div class="banner">VISTA PREVIA ILUSTRATIVA · Todos los números son de demostración. En el teléfono los escribe el ELM327 en vivo y marcan <span class="g">OBD</span> / <span class="x">CALC</span> / <span class="x">GPS</span>. Lo que tu ECU no expone dice <span class="x">sin dato en esta ECU</span>.</div>
+<div class="banner">VISTA PREVIA ILUSTRATIVA · Todos los números son de demostración. En el teléfono los escribe el ELM327 en vivo y marcan <span class="g">OBD</span> / <span class="x">CALC</span> / <span class="x">GPS</span>. Lo que tu ECU no expone dice <span class="x">sin dato en esta ECU</span>. Activa la <b>demo fuera de rango</b> en Configuración para ver filas rojas/ámbar, vibración y voz sin coche.</div>
 
 <nav>
   <a href="#s1">1 Tablero</a><a href="#s2">2 Tiempo real</a><a href="#s3">3 Sensores</a>
@@ -117,6 +117,7 @@
   <div class="row"><span>Potencia (MAF) · CALC</span><span class="mono x">4,0 kW · sin dato</span></div>
   <div class="row"><span>ATF CVT · OBD</span><span class="mono x">sin dato en esta ECU</span></div>
   <div class="row"><span>Altitud · GPS</span><span class="mono x">sin dato en esta ECU</span></div>
+  <div class="row"><span>Resumen honesto</span><span class="mono x">Sin datos suficientes para evaluar todos los parámetros</span></div>
   <div style="margin-top:8px">
     <span class="btn on">Actualización automática · ON</span>
     <span class="btn">Frecuencia: 2 Hz</span>
@@ -126,15 +127,33 @@
 
 <section class="card" id="s3">
   <h2><span class="num">3</span> Todos los sensores</h2>
-  <div style="font-size:11px;color:var(--grey)">Origen: SIMULADO · 18 métricas etiquetadas</div>
-  <div class="row"><span>rpm</span><span class="mono g">2140 rpm &nbsp; OBD · normal</span></div>
-  <div class="row"><span>coolant</span><span class="mono g">88 °C &nbsp; OBD · normal</span></div>
-  <div class="row"><span>voltage</span><span class="mono g">14,1 V &nbsp; OBD · normal</span></div>
-  <div class="row"><span>aceite</span><span class="mono g">86 °C &nbsp; OBD · normal</span></div>
-  <div class="row"><span>odometro</span><span class="mono x">71996,0 km &nbsp; OBD · sin dato</span></div>
-  <div class="row"><span>power</span><span class="mono x">4,0 kW &nbsp; CALC · sin dato</span></div>
-  <div class="row"><span>atf</span><span class="mono x">sin dato en esta ECU</span></div>
-  <div class="notice">OBD = ECU · CALC = calculado · GPS = ubicación. La lista completa incluye también load, stft, ltft, tps, fuel, maf, o2, fuelrate y altitud.</div>
+  <div style="font-size:11px;color:var(--grey)">Origen: SIMULADO · tras escanear se consultan los PID declarados por la ECU</div>
+  <div class="row"><span>04 Carga del motor</span><span class="mono g">31 % &nbsp; OBD · normal</span></div>
+  <div class="row"><span>05 Refrigerante</span><span class="mono g">88 °C &nbsp; OBD · normal</span></div>
+  <div class="row"><span>06 / 07 Trims B1</span><span class="mono g">+6,3 / +15,6 % &nbsp; OBD</span></div>
+  <div class="row"><span>0A Presión de combustible</span><span class="mono g">210 kPa &nbsp; OBD</span></div>
+  <div class="row"><span>0B MAP</span><span class="mono g">100 kPa &nbsp; OBD</span></div>
+  <div class="row"><span>0C RPM</span><span class="mono g">2140 rpm &nbsp; OBD</span></div>
+  <div class="row"><span>0D Velocidad</span><span class="mono g">64 km/h &nbsp; OBD</span></div>
+  <div class="row"><span>0E Avance</span><span class="mono g">12,0° &nbsp; OBD</span></div>
+  <div class="row"><span>0F Aire admisión</span><span class="mono g">30 °C &nbsp; OBD</span></div>
+  <div class="row"><span>10 MAF</span><span class="mono g">4,8 g/s &nbsp; OBD</span></div>
+  <div class="row"><span>11 TPS</span><span class="mono g">21 % &nbsp; OBD</span></div>
+  <div class="row"><span>1F Tiempo desde arranque</span><span class="mono g">240 s &nbsp; OBD</span></div>
+  <div class="row"><span>2F Nivel de combustible</span><span class="mono g">45 % &nbsp; OBD</span></div>
+  <div class="row"><span>33 Presión barométrica</span><span class="mono g">95 kPa &nbsp; OBD</span></div>
+  <div class="row"><span>3C Temp. catalizador B1S1</span><span class="mono g">620 °C &nbsp; OBD</span></div>
+  <div class="row"><span>42 Voltaje de la ECU</span><span class="mono g">14,10 V &nbsp; OBD</span></div>
+  <div class="row"><span>44 Lambda comandada</span><span class="mono g">1,00 λ &nbsp; OBD</span></div>
+  <div class="row"><span>45 Mariposa relativa</span><span class="mono g">21 % &nbsp; OBD</span></div>
+  <div class="row"><span>46 Temperatura ambiente</span><span class="mono g">25 °C &nbsp; OBD</span></div>
+  <div class="row"><span>5C Aceite del motor</span><span class="mono g">86 °C &nbsp; OBD</span></div>
+  <div class="row"><span>5E Caudal de combustible</span><span class="mono g">7,00 L/h &nbsp; OBD</span></div>
+  <div class="row"><span>08 / 09 Trims B2</span><span class="mono x">sin dato en esta ECU</span></div>
+  <div class="row"><span>A6 Odómetro OBD</span><span class="mono x">sin dato en esta ECU</span></div>
+  <div class="row"><span>Potencia (MAF)</span><span class="mono x">4,0 kW &nbsp; CALC</span></div>
+  <div class="row"><span>Altitud</span><span class="mono x">sin dato en esta ECU &nbsp; GPS</span></div>
+  <div class="notice">Con la demo fuera de rango activa, RPM <span class="r">6800</span>, agua <span class="r">150 °C</span>, voltaje <span class="r">10,8 V</span>, LTFT <span class="r">+25 %</span>, aceite <span class="r">145 °C</span> y catalizador <span class="a">950 °C</span> aparecen como críticos/preventivos. OBD = ECU · CALC = calculado · GPS = ubicación.</div>
 </section>
 
 <section class="card" id="s4">
@@ -160,12 +179,17 @@
 
 <section class="card" id="s6">
   <h2><span class="num">6</span> Monitores $06</h2>
-  <div class="row"><span>MID 1 · TID 1</span><span class="mono">42</span></div>
-  <div class="row"><span>MID 1 · TID 2</span><span class="mono">0</span></div>
-  <div class="row"><span>MID 1 · TID 3</span><span class="mono">0</span></div>
-  <div class="row"><span>MID 1 · TID 4</span><span class="mono">1</span></div>
-  <div class="row"><span>MID 2 · TID 1</span><span class="mono">0</span></div>
-  <div class="notice">Resultados de monitores de emisiones (misfire, O2, cat, EVAP). No son sensores en tiempo real.</div>
+  <div style="font-size:11px;color:var(--green)">6 resultados · 3 monitores distintos</div>
+  <div style="font-size:11px;color:var(--amber);margin-top:8px">MID 01 · Fallos de encendido</div>
+  <div class="row"><span>TID 1 · cilindro 1</span><span class="mono g">42 · mín 0 · máx 255 · dentro de rango</span></div>
+  <div class="row"><span>TID 2 · cilindro 2</span><span class="mono g">0 · mín 0 · máx 0 · dentro de rango</span></div>
+  <div class="row"><span>TID 3 · cilindro 3</span><span class="mono g">0 · mín 0 · máx 0 · dentro de rango</span></div>
+  <div class="row"><span>TID 4 · cilindro 4</span><span class="mono g">30 · mín 0 · máx 255 · dentro de rango</span></div>
+  <div style="font-size:11px;color:var(--amber);margin-top:8px">MID 02 · Sistema de combustible</div>
+  <div class="row"><span>TID 1</span><span class="mono g">0 · mín 0 · máx 255 · dentro de rango</span></div>
+  <div style="font-size:11px;color:var(--amber);margin-top:8px">MID 04 · Catalizador</div>
+  <div class="row"><span>TID 1</span><span class="mono g">200 · mín 0 · máx 255 · dentro de rango</span></div>
+  <div class="notice">Modo 06 lee MID, TID, valor, mínimo y máximo, admite varios frame ISO-TP y agrupa por monitor. Con la demo extrema el primer valor es <span class="r">255 con máx 100 → fuera de rango</span>. No es un test oficial de emisiones ni una medición de gas.</div>
 </section>
 
 <section class="card" id="s7">
@@ -191,7 +215,12 @@
   <div class="row"><span>Agua aviso / crítico</span><span class="mono">100 / 110 °C</span></div>
   <div class="row"><span>Voltaje aviso / crítico</span><span class="mono">12,5 / 11,5 V</span></div>
   <div class="row"><span>Trims aviso / crítico</span><span class="mono">±10 / ±20 %</span></div>
-  <div class="notice">Voz femenina del idioma elegido (Lia en italiano), sin leer emoji. GPS para altitud. Auto prueba SPP → BLE → WiFi.</div>
+  <div style="font-size:11px;color:var(--amber);margin-top:10px">Demostración de alertas (sin coche)</div>
+  <div><span class="btn on">Demo fuera de rango: ACTIVADA</span></div>
+  <div class="row"><span>Estado general</span><span class="mono r">FALLO CRÍTICO · vibra y habla</span></div>
+  <div class="row"><span>Agua simulada</span><span class="mono r">150 °C</span></div>
+  <div class="row"><span>ECU simulada</span><span class="mono r">10,8 V</span></div>
+  <div class="notice">Al activarla sin adaptador, las filas se ponen rojas/ámbar, el aviso dice «FALLO CRÍTICO», vibra el teléfono y la voz lee el texto sin emoji. Los datos siguen siendo simulados. Voz femenina del idioma elegido (Lia en italiano). Auto prueba SPP → BLE → WiFi.</div>
 </section>
 
 <section class="card" id="s9">
@@ -228,10 +257,15 @@
   <h2><span class="num">12</span> Emisiones</h2>
   <div class="row"><span>PID soportados</span><span class="mono g">BE1FA813</span></div>
   <div class="row"><span>Readiness</span><span class="mono g">MIL OFF · DTC 0 · C000 / 0000</span></div>
-  <div style="font-size:11px;color:var(--amber);margin-top:8px">Resultados Mode 06</div>
-  <div class="row"><span>MID 1 · TID 1</span><span class="mono">42</span></div>
-  <div class="row"><span>MID 1 · TID 4</span><span class="mono">1</span></div>
-  <div class="notice">Antes esta pantalla quedaba vacía. Ahora muestra PID 0100, readiness 0101 y Mode 06. No es un test oficial de emisiones.</div>
+  <div style="font-size:11px;color:var(--green);margin-top:8px">Resultados Mode 06: 6 · monitores distintos: 3</div>
+  <div style="font-size:11px;color:var(--amber);margin-top:8px">MID 01 · Fallos de encendido</div>
+  <div class="row"><span>TID 1</span><span class="mono g">42 · mín 0 · máx 255 · dentro de rango</span></div>
+  <div class="row"><span>TID 4</span><span class="mono g">30 · mín 0 · máx 255 · dentro de rango</span></div>
+  <div style="font-size:11px;color:var(--amber);margin-top:8px">MID 02 · Sistema de combustible</div>
+  <div class="row"><span>TID 1</span><span class="mono g">0 · mín 0 · máx 255 · dentro de rango</span></div>
+  <div style="font-size:11px;color:var(--amber);margin-top:8px">MID 04 · Catalizador</div>
+  <div class="row"><span>TID 1</span><span class="mono g">200 · mín 0 · máx 255 · dentro de rango</span></div>
+  <div class="notice">Con la demo fuera de rango: <span class="r">TID 1 = 255, máx 100 → fuera de rango</span> y aviso crítico. Valor, mínimo y máximo los da la ECU; no es un test oficial de emisiones.</div>
 </section>
 
 <section class="card" id="s13">
@@ -281,7 +315,7 @@
   <div class="row"><span>Códigos</span><span class="x">0 tras borrado</span></div>
   <div class="row"><span>VIN</span><span class="mono">3N1AB6AP0BL123456</span></div>
   <div class="row"><span>Freeze frame</span><span>RPM 2140 · 64 km/h · agua 88 °C</span></div>
-  <div class="row"><span>Mode 06</span><span>5 resultados</span></div>
+  <div class="row"><span>Mode 06</span><span>6 resultados · 3 monitores</span></div>
   <div class="row"><span>Bitácora</span><span>1 registro local</span></div>
   <div style="margin-top:8px"><span class="btn on">Compartir informe</span><span class="btn">Ver / ocultar bitácora</span></div>
 </section>
@@ -303,6 +337,7 @@
 
 <footer>
   <b>Lo que sí está cargado:</b> PID individuales, colores por métrica, 015C aceite, 01A6 odómetro si existe, readiness/PIDs/Mode 06, borrado con relectura, selector de modelo, kilometraje manual y recordatorio local de service.<br>
+  <b>Nuevo en v0.3.5:</b> sensores numéricos declarados por la ECU con escala real, Mode 06 con valor/mín/máx agrupado por MID y demo fuera de rango con colores, vibración y voz.<br>
   <b>Nuevo en v0.3.4:</b> sensores declarados por la ECU, línea específica de refrigerante 0105, aviso honesto de A/C y guía para comprobar bobinas/inyectores.<br>
   <b>Lo que sigue dependiendo del coche:</b> ATF real de la CVT (PID propietario), reset de adaptaciones TCM (rutina del fabricante) y odómetro del cuadro si la ECU no da 01A6.
 </footer>
