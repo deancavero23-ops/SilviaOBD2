@@ -161,7 +161,7 @@ Procedura manuale: seguire l’ordine di accensione del costruttore.</string>
     <string name="diag_seleccionado">Selezionato</string>
     <string name="diag_estado">Ultimo stato</string>
     <string name="diag_atz">Ultimo errore ATZ</string>
-    <string name="label_idioma">Lingua dell'app</string>
+    <string name="label_idioma">Lingua dell\'app</string>
     <string name="btn_idioma_es">Español</string>
     <string name="btn_idioma_en">English</string>
     <string name="btn_idioma_it">Italiano</string>
