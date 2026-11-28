@@ -112,10 +112,11 @@ class Mode01ReaderTest {
         assertEquals(AlertLevel.CRIT, snap.metrics.first { it.id == "voltage" }.level)
         assertEquals(AlertLevel.CRIT, snap.metrics.first { it.id == "rpm" }.level)
         assertEquals(AlertLevel.CRIT, snap.nivelGeneral())
-        assertTrue(snap.metrics.any { it.id == "pid_3C" })
-        assertTrue(snap.metrics.any { it.id == "pid_44" })
-        assertTrue(snap.metrics.any { it.id == "pid_45" })
-        assertTrue(snap.metrics.any { it.id == "pid_46" })
+        val ids = snap.metrics.map { it.id }.toString()
+        assertTrue("Falta pid_3C en $ids", snap.metrics.any { it.id == "pid_3C" })
+        assertTrue("Falta pid_44 en $ids", snap.metrics.any { it.id == "pid_44" })
+        assertTrue("Falta pid_45 en $ids", snap.metrics.any { it.id == "pid_45" })
+        assertTrue("Falta pid_46 en $ids", snap.metrics.any { it.id == "pid_46" })
     }
 
     @Test

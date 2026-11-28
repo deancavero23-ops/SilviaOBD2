@@ -54,6 +54,11 @@ jobs:
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
 
+      - name: Mostrar detalle de pruebas fallidas
+        if: failure()
+        run: |
+          find app/build/test-results -name '*.xml' -print -exec sed -n '1,160p' {} \;
+
       - name: Build signed APK
         env:
           SILVIA_STORE_PASSWORD: ${{ secrets.SILVIA_STORE_PASSWORD }}
