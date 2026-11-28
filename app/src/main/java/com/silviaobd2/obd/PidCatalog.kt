@@ -191,10 +191,10 @@ object PidCatalog {
         if (bytes == null || bytes.size < def.bytes) return null
         val numero = def.calcular(bytes) ?: return null
         if (numero.isNaN() || numero.isInfinite()) return null
-        val texto = if (def.digits == 0 && def.miles) {
+        val texto = if (def.digitos == 0 && def.miles) {
             String.format(es, "%,.0f", numero)
         } else {
-            String.format(es, "%." + def.digits + "f", numero)
+            String.format(es, "%." + def.digitos + "f", numero)
         }
         return PidValor(numero, texto + def.sufijo, def.nivelId)
     }
