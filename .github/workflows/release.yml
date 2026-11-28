@@ -63,8 +63,8 @@ jobs:
         run: |
           gradle :app:assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/SilviaOBD2-0.2.3.apk
-          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.2.3.apk
+             app/build/outputs/apk/release/SilviaOBD2-0.2.4.apk
+          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.2.4.apk
 
       - name: Verificar firma APK
         run: |
@@ -76,18 +76,22 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: SilviaOBD2-v0.2.3-firmada
-          path: app/build/outputs/apk/release/SilviaOBD2-0.2.3.apk
+          name: SilviaOBD2-v0.2.4-firmada
+          path: app/build/outputs/apk/release/SilviaOBD2-0.2.4.apk
 
       - name: Publicar en GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.3
-          name: Silvia OBD2 v0.2.3 (firmada)
+          tag_name: v0.2.4
+          name: Silvia OBD2 v0.2.4 (firmada)
           body: |
             APK firmada con el keystore de Silvia OBD2.
 
             Correcciones de esta versión:
+            - Selector de idioma en Configuración: Español (predeterminado), English e Italiano. La app ya no depende del idioma del sistema.
+            - La lectura en vivo se hace en segundo plano: corrige el diálogo "La app no responde" al conectar el ELM327 Bluetooth.
+            - Al elegir el OBD2 en el desplegable ya no salta al car-kit: se conserva la selección por dirección MAC y los dispositivos de audio no aparecen en la lista.
+            - Conectar desde el tablero usa el último adaptador elegido en Configuración.
             - Nuevo botón "Ver diagnóstico Bluetooth": muestra permisos, Bluetooth activo, vinculados en Android, lista de Silvia, seleccionado y último error ATZ.
             - La pantalla ya no vuelve arriba al refrescarse: se conserva la posición del ScrollView y los botones muestran Toast con el estado.
             - Corregido el bloqueo de la interfaz al probar ATZ: el handshake ya no mantiene el cerrojo compartido con la lectura en vivo.
@@ -102,5 +106,5 @@ jobs:
 
             Incluye 17 pantallas + menú, datos en vivo por Bluetooth SPP, ELM327 Mode 01/02/03/04/06/09,
             voz Lia, vibración, umbrales configurables (1-5 Hz), altitud GPS, grabación CSV y bitácora.
-            Instalar sobre v0.1, v0.2, v0.2.1 o v0.2.2: conserva la firma, se actualiza como una app normal.
-          files: app/build/outputs/apk/release/SilviaOBD2-0.2.3.apk
+            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2 o v0.2.3: conserva la firma, se actualiza como una app normal.
+          files: app/build/outputs/apk/release/SilviaOBD2-0.2.4.apk

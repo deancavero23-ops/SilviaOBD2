@@ -161,4 +161,8 @@ Manual assistant: follow the manufacturer firing order.</string>
     <string name="diag_seleccionado">Selected</string>
     <string name="diag_estado">Last status</string>
     <string name="diag_atz">Last ATZ error</string>
+    <string name="label_idioma">App language</string>
+    <string name="btn_idioma_es">Español</string>
+    <string name="btn_idioma_en">English</string>
+    <string name="btn_idioma_it">Italiano</string>
 </resources>

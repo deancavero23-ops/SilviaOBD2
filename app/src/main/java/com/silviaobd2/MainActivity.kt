@@ -23,6 +23,7 @@ import android.os.Looper
 import android.os.ParcelUuid
 import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.HorizontalScrollView
 import android.widget.Button
@@ -58,6 +59,10 @@ class MainActivity : Activity() {
 
     companion object {
         private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+        private const val IDIOMA_ES = "es"
+        private const val IDIOMA_EN = "en"
+        private const val IDIOMA_IT = "it"
+        private const val PREFS_IDIOMA = "silvia_prefs"
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -72,6 +77,8 @@ class MainActivity : Activity() {
     private var btSpinner: Spinner? = null
     private var escaneandoBt = false
     @Volatile private var conectando = false
+    @Volatile private var leyendo = false
+    private var addrSeleccionada: String? = null
     private val dispositivosVistos = LinkedHashMap<String, BluetoothDevice>()
     private val sppUuids = mutableMapOf<String, Boolean>()
     private val uuidConsultados = mutableSetOf<String>()
@@ -186,6 +193,31 @@ class MainActivity : Activity() {
             if (auto) leerYMostrar()
             handler.postDelayed(this, 1000L / frecuencia)
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        val codigo = newBase.getSharedPreferences(PREFS_IDIOMA, Context.MODE_PRIVATE)
+            .getString("idioma", IDIOMA_ES) ?: IDIOMA_ES
+        val locale = when (codigo) {
+            IDIOMA_EN -> Locale("en")
+            IDIOMA_IT -> Locale("it")
+            else -> Locale("es", "ES")
+        }
+        Locale.setDefault(locale)
+        val config = newBase.resources.configuration
+        config.setLocale(locale)
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
+    private fun idiomaActual(): String =
+        getSharedPreferences(PREFS_IDIOMA, Context.MODE_PRIVATE)
+            .getString("idioma", IDIOMA_ES) ?: IDIOMA_ES
+
+    private fun cambiarIdioma(codigo: String) {
+        getSharedPreferences(PREFS_IDIOMA, Context.MODE_PRIVATE).edit()
+            .putString("idioma", codigo)
+            .apply()
+        recreate()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -588,6 +620,27 @@ class MainActivity : Activity() {
     }
 
     private fun pantallaConfig() {
+        agregar(s("label_idioma"), 14f, amarillo, true, 12)
+        val filaIdioma = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val idioma = idiomaActual()
+        listOf(
+            IDIOMA_ES to s("btn_idioma_es"),
+            IDIOMA_EN to s("btn_idioma_en"),
+            IDIOMA_IT to s("btn_idioma_it")
+        ).forEach { (codigo, etiqueta) ->
+            val seleccionado = codigo == idioma
+            filaIdioma.addView(
+                boton(
+                    if (seleccionado) "✓ $etiqueta" else etiqueta,
+                    { if (!seleccionado) cambiarIdioma(codigo) },
+                    if (seleccionado) verde else gris,
+                    if (seleccionado) fondo else blanco
+                ),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+        }
+        contenedor.addView(filaIdioma, lp(8))
+
         agregar(s("bt_hint"), 13f, gris, top = 12)
         agregarBoton(s("btn_diag_bt"), { mostrarDiagnosticoBt() }, gris, blanco, 8)
         contenedor.addView(spinnerDispositivos(), lp(10))
@@ -771,39 +824,58 @@ class MainActivity : Activity() {
     }
 
     private fun leerYMostrar() {
-        if (conectando) return
-        val snap = try {
-            synchronized(bloqueo) {
-                val transporte = if (modoReal && transporteReal?.isConnected == true) {
-                    transporteReal!!
-                } else {
-                    SimulatedTransport()
-                }
-                val origen = if (transporte is BluetoothElm327Transport) "BLUETOOTH" else "SIMULADO"
-                Mode01Reader(transporte, origen, altitudGps, umbrales.rendimiento).readLive()
-            }
-        } catch (e: Exception) {
-            fallosConsecutivos++
-            if (modoReal && fallosConsecutivos >= 3) {
-                val mensaje = e.message ?: "sin respuesta OBD"
-                desconectarAdaptador()
-                estadoConexion = s("status_error", mensaje)
-                refrescarPantalla()
-            }
-            return
-        }
-        fallosConsecutivos = 0
+        if (conectando || leyendo) return
+        leyendo = true
 
-        actualizador?.invoke(snap)
-        val nivel = snap.nivelGeneral()
-        if (nivel != ultimoNivel) {
-            if (nivel != AlertLevel.UNKNOWN) voz.anunciar(snap.aviso(), nivel)
-            ultimoNivel = nivel
-        }
-        if (grabando) {
-            registros.add(snap.origin + ";" + System.currentTimeMillis() + ";" +
-                snap.resumen().replace('\n', '|'))
-        }
+        Thread {
+            var snap: LiveSnapshot? = null
+            var error: Exception? = null
+            try {
+                synchronized(bloqueo) {
+                    val transporte = if (modoReal && transporteReal?.isConnected == true) {
+                        transporteReal!!
+                    } else {
+                        SimulatedTransport()
+                    }
+                    val origen =
+                        if (transporte is BluetoothElm327Transport) "BLUETOOTH" else "SIMULADO"
+                    snap = Mode01Reader(transporte, origen, altitudGps, umbrales.rendimiento)
+                        .readLive()
+                }
+            } catch (e: Exception) {
+                error = e
+            } finally {
+                leyendo = false
+            }
+
+            runOnUiThread {
+                if (error != null) {
+                    fallosConsecutivos++
+                    if (modoReal && fallosConsecutivos >= 3) {
+                        val mensaje = error?.message ?: "sin respuesta OBD"
+                        desconectarAdaptador()
+                        estadoConexion = s("status_error", mensaje)
+                        refrescarPantalla()
+                    }
+                    return@runOnUiThread
+                }
+
+                fallosConsecutivos = 0
+                val lectura = snap ?: return@runOnUiThread
+                actualizador?.invoke(lectura)
+                val nivel = lectura.nivelGeneral()
+                if (nivel != ultimoNivel) {
+                    if (nivel != AlertLevel.UNKNOWN) voz.anunciar(lectura.aviso(), nivel)
+                    ultimoNivel = nivel
+                }
+                if (grabando) {
+                    registros.add(
+                        lectura.origin + ";" + System.currentTimeMillis() + ";" +
+                            lectura.resumen().replace('\n', '|')
+                    )
+                }
+            }
+        }.start()
     }
 
     private fun alternarAuto() {
@@ -979,25 +1051,44 @@ class MainActivity : Activity() {
             }
         }
         sp.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, nombres)
+        sp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: AdapterView<*>,
+                view: android.view.View?,
+                position: Int,
+                id: Long
+            ) {
+                addrSeleccionada = dispositivos.getOrNull(position)?.address
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) = Unit
+        }
         btSpinner = sp
         return sp
     }
 
     private fun dispositivoSeleccionado(): BluetoothDevice? =
         btSpinner?.selectedItemPosition?.let { dispositivos.getOrNull(it) }
+            ?: addrSeleccionada?.let { addr -> dispositivos.firstOrNull { it.address == addr } }
 
     private fun sincronizarLista(etiqueta: String) {
-        dispositivos = dispositivosVistos.values.sortedWith(
-            compareBy<BluetoothDevice> {
-                when {
-                    esSpp(it) -> 0
-                    esAudio(it) -> 2
-                    else -> 1
-                }
-            }.thenBy { nombreDispositivo(it) }
-        )
+        val addr = dispositivoSeleccionado()?.address ?: addrSeleccionada
+
+        dispositivos = dispositivosVistos.values
+            .filter { !esAudio(it) }
+            .sortedWith(
+                compareBy<BluetoothDevice> { !esSpp(it) }
+                    .thenBy { nombreDispositivo(it) }
+            )
+
         estadoConexion = etiqueta + " " + dispositivos.size
         refrescarPantalla()
+
+        val idx = dispositivos.indexOfFirst { it.address == addr }
+        if (idx >= 0) {
+            btSpinner?.setSelection(idx)
+            addrSeleccionada = addr
+        }
     }
 
     private fun iniciarBusquedaBt(adapter: BluetoothAdapter) {
