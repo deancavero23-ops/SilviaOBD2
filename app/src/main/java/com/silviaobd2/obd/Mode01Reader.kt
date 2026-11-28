@@ -41,7 +41,11 @@ class Mode01Reader(
         val v = mutableMapOf<Int, List<Int>>()
         for (pid in pidOrder) {
             val comando = "01" + "%02X".format(pid).uppercase(Locale.ROOT)
-            parsear(transport.send(comando))[pid]?.let { v[pid] = it }
+            // Se pide un PID por orden, pero si un clon responde con un paquete
+            // completo se aprovechan todos los valores devueltos.
+            parsear(transport.send(comando)).forEach { (pidRecibido, bytes) ->
+                v[pidRecibido] = bytes
+            }
         }
 
         val rpm = wordAB(v[0x0C])?.div(4.0)
