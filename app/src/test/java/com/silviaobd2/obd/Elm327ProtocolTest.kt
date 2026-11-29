@@ -23,6 +23,42 @@ class Elm327ProtocolTest {
     }
 
     @Test
+    fun leeDtcConCabeceraCanYcodigosPendientes() {
+        val p = Elm327Protocol(SimulatedTransport(canFrames = true))
+        p.initialize()
+        val todos = p.readAllDtc()
+        assertEquals(listOf("P0301", "P0171", "P0455"), todos.map { it.code })
+        assertEquals(DtcStatus.AMBOS, todos.first { it.code == "P0171" }.status)
+        assertEquals(DtcStatus.CONFIRMADO, todos.first { it.code == "P0301" }.status)
+        assertEquals(listOf("P0420"), p.readPendingDtc().map { it.code })
+    }
+
+    @Test
+    fun detectaEcuQueRespondeConCabeceras() {
+        val p = Elm327Protocol(SimulatedTransport(canFrames = true))
+        p.initialize()
+        assertEquals(listOf("7E8", "7E9"), p.readEcuHeaders())
+    }
+
+    @Test
+    fun multiFrameIsoTpNoPierdeDtc() {
+        val transporte = object : ObdTransport {
+            override var isConnected: Boolean = true
+            override fun open() = Unit
+            override fun close() = Unit
+            override fun send(command: String): String = when (command) {
+                "ATH1", "ATH0" -> "OK\r>"
+                "03" -> "7E8 10 14 43 03 01 01 71 04 55\r\n" +
+                    "7E8 21 01 71 00 00 00 00\r>"
+                "07" -> "NO DATA\r>"
+                else -> "NO DATA\r>"
+            }
+        }
+        val p = Elm327Protocol(transporte)
+        assertEquals(listOf("P0301", "P0171", "P0455"), p.readAllDtc().map { it.code })
+    }
+
+    @Test
     fun decodificaFreezeFrame() {
         val f = protocolo().readFreezeFrame()!!
         assertEquals(2140, f.rpm)

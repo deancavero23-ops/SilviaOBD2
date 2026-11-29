@@ -4,7 +4,11 @@ package com.silviaobd2.obd
  * Respuestas ELM327 de ejemplo. Solo para demostración y pruebas; nunca se muestra como dato real.
  * Con extremo = true se simulan valores fuera de rango para ver colores y avisos.
  */
-class SimulatedTransport(private val extremo: Boolean = false) : ObdTransport {
+class SimulatedTransport(
+    private val extremo: Boolean = false,
+    /** Simula la forma en que responden los ELM327 reales sobre CAN: cabecera 7E8 + PCI. */
+    private val canFrames: Boolean = false
+) : ObdTransport {
 
     override var isConnected: Boolean = false
         private set
@@ -23,13 +27,16 @@ class SimulatedTransport(private val extremo: Boolean = false) : ObdTransport {
         }
         return when (cmd) {
             "ATZ" -> "ELM327 v1.5\r>"
-            "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0" -> "OK\r>"
+            "ATE0", "ATL0", "ATS0", "ATH0", "ATH1", "ATSP0" -> "OK\r>"
             "0100" -> if (extremo) "41 00 FF FF FF FF\r>" else "41 00 BE 1F A8 13\r>"
             "0101" -> if (extremo) "41 01 80 C0 00 00 00\r>" else "41 01 00 C0 00 00 00\r>"
             "0120" -> if (extremo) "41 20 FF FF FF FF\r>" else "NO DATA\r>"
             "0140" -> if (extremo) "41 40 FF FF FF FF\r>" else "NO DATA\r>"
             "0160" -> if (extremo) "41 60 FF FF FF FF\r>" else "NO DATA\r>"
-            "03" -> "43 03 01 01 71 04 55 00 00\r>"
+            "03" -> if (canFrames) {
+                "7E8 06 43 03 01 01 71 04 55\r\n7E9 06 43 01 71 00 00 00 00\r>"
+            } else "43 03 01 01 71 04 55 00 00\r>"
+            "07" -> if (canFrames) "7E8 06 47 04 20 00 00 00 00\r" else "NO DATA\r>"
             "02" -> "42 04 61 05 80 0C 21 70 0D 40 11 36 2F 73 42 37 14\r>"
             "06" -> if (extremo) modo06Extremo() else modo06Normal()
             "04" -> "44\r>"

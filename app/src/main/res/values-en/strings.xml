@@ -261,4 +261,53 @@ Manual assistant: follow the manufacturer firing order.</string>
     <string name="mode06_fuera">out of range</string>
     <string name="mode06_dentro">in range</string>
     <string name="note_mode06">Each MID is a monitor (misfire, fuel, comprehensive components, catalyst, O2). Value, min and max come from the ECU; this is not an official emissions test or a gas measurement.</string>
+    <string name="btn_comparar">Compare with Car Scanner</string>
+    <string name="cmp_titulo">Compare with Car Scanner (manual reference)</string>
+    <string name="cmp_hint">reference value</string>
+    <string name="cmp_borrar">Clear references</string>
+    <string name="cmp_nota">The adapter handles one connection at a time: Silvia cannot read Car Scanner live. Type the values you see there to compare them.</string>
+    <string name="cmp_sin_ref">No reference: tap “Compare with Car Scanner”</string>
+    <string name="cmp_sin_valor">no comparable value</string>
+    <string name="cmp_fila">Ref %1$s · Δ %2$s · %3$s</string>
+    <string name="cmp_estado_dentro">within</string>
+    <string name="cmp_estado_fuera">outside</string>
+    <string name="cmp_dentro">Comparison: %1$d within range</string>
+    <string name="cmp_fuera">Comparison: %1$d of %2$d outside range</string>
+    <string name="dtc_titulo">Detected codes</string>
+    <string name="dtc_sin_datos">No DTC in memory (Mode 03/07). If Car Scanner shows another code, it may be in another mode or ECU: check “View detected ECUs”.</string>
+    <string name="btn_ver_tecnico_code">View causes of %1$s</string>
+    <string name="btn_ver_ecu">View detected ECUs</string>
+    <string name="label_cvt_ecu">CVT gearbox ECU (TCM)</string>
+    <string name="label_ecus_detectadas">ECUs that responded: %1$s</string>
+    <string name="cvt_estado">TCM: %1$s</string>
+    <string name="cvt_ecu_si">responds on standard OBD</string>
+    <string name="cvt_ecu_no">no data on this ECU</string>
+    <string name="note_cvt">Standard OBD check only. ATF, pressure and adaptations of the JATCO JF011E/RE0F10A need a proprietary PID: Silvia neither invents nor modifies them.</string>
+    <string name="tech_sin_codigo">No code selected. Scan and tap “View causes” on a DTC.</string>
+    <string name="tech_causas_titulo">Possible causes (tap to check)</string>
+    <string name="tech_marcar_ayuda">Check the cause confirmed by your test. Saving records it in the log and in the solutions history.</string>
+    <string name="btn_sol_resuelto">Save as solution (resolved)</string>
+    <string name="btn_sol_pendiente">Save as pending</string>
+    <string name="log_solucion_action">Solution recorded</string>
+    <string name="sol_resuelto">resolved</string>
+    <string name="sol_pendiente">pending</string>
+    <string name="btn_historial_soluciones">View solutions history</string>
+    <string name="sol_sin_historial">No solutions recorded yet</string>
+    <string name="iny_steps_title">Manual assistant (tap: ○ unchecked → ✓ OK → ✗ inspect)</string>
+    <string name="btn_registrar_iny">Record injector test</string>
+    <string name="log_iny_action">Injector test</string>
+    <string name="iny_registrado">Injector test recorded in log</string>
+    <string name="note_iny_check">Guide using a noid/timing light and multimeter. The ELM327 cannot cut injectors or measure their current.</string>
+    <string-array name="iny_pasos">
+        <item>Confirm DTC and save freeze frame</item>
+        <item>Inspect plugs and coils (spark on all 4 cylinders)</item>
+        <item>Measure injector resistance with a multimeter (compare all 4)</item>
+        <item>Noid light on each connector: check pulse while cranking</item>
+        <item>Check 12 V and ground at the injector connector</item>
+        <item>Check fuel pressure, filter and trims (Mode 01)</item>
+        <item>Look for vacuum leaks and inspect MAF if P0171</item>
+        <item>Verify compression and ignition before blaming the injector</item>
+        <item>Do not disconnect injectors with a hot engine or for long</item>
+        <item>Do not clear the DTC until the cause is fixed</item>
+    </string-array>
 </resources>

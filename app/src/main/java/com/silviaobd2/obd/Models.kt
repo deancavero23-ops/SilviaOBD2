@@ -1,9 +1,17 @@
 package com.silviaobd2.obd
 
+object DtcStatus {
+    const val CONFIRMADO = "CONFIRMADO"
+    const val PENDIENTE = "PENDIENTE"
+    const val AMBOS = "CONFIRMADO + PENDIENTE"
+}
+
 data class Dtc(
     val code: String,
     val description: String,
-    val status: String = "CONFIRMADO"
+    val status: String = DtcStatus.CONFIRMADO,
+    /** Dirección CAN que respondió, cuando el adaptador expone cabeceras (7E8, 7E9…). */
+    val ecu: String = ""
 )
 
 data class FreezeFrame(
@@ -40,7 +48,9 @@ data class DiagnosticReport(
     val vin: String? = null,
     val pids: String? = null,
     val readiness: String? = null,
-    val pidInfo: PidInfo? = null
+    val pidInfo: PidInfo? = null,
+    /** ECU que respondieron en OBD al leer DTC con cabeceras visibles. */
+    val ecus: List<String> = emptyList()
 )
 
 data class VehicleProfile(
@@ -117,6 +127,51 @@ object DtcCatalog {
 
     fun describe(code: String): String =
         descripciones[code] ?: "Descripción no disponible en base local"
+
+    /** Causas orientativas que se pueden marcar una a una en el modo técnico. */
+    fun causas(code: String): List<String> = when {
+        code == "P0171" || code == "P0172" -> listOf(
+            "Fuga de vacío / manguera suelta",
+            "MAF sucio o mal conectado",
+            "Presión de combustible baja (bomba o filtro)",
+            "Inyector obstruido o con pulso irregular",
+            "Sensor O2 B1S1 con lectura lenta",
+            "Fuga de escape antes del sensor O2"
+        )
+        code.startsWith("P030") -> listOf(
+            "Bujía desgastada o con holgura incorrecta",
+            "Bobina / cable de encendido del cilindro",
+            "Inyector obstruido o con resistencia fuera de rango",
+            "Compresión baja en ese cilindro",
+            "Fuga de vacío o admisión sucia"
+        )
+        code == "P0420" -> listOf(
+            "Catalizador con eficiencia baja",
+            "Sensor O2 B1S2 envejecido",
+            "Fuga de escape antes del catalizador",
+            "Consumo de aceite o mezcla rica prolongada"
+        )
+        code == "P0455" -> listOf(
+            "Tapa del depósito mal cerrada",
+            "Manguera EVAP desconectada o rota",
+            "Válvula de purga atascada",
+            "Cánister saturado"
+        )
+        else -> listOf(
+            "Conector o masa del componente implicado",
+            "Sensor asociado fuera de rango",
+            "Arnés con resistencia o humedad",
+            "Causa no catalogada: revisar DTC y freeze frame"
+        )
+    }
+
+    /** Nombre orientativo de una dirección CAN OBD; nunca afirma fabricante sin cabecera real. */
+    fun nombreEcu(direccion: String): String = when (direccion.uppercase()) {
+        "7E8" -> "ECU motor / PCM"
+        "7E9" -> "TCM / caja (si responde OBD)"
+        "7EA", "7EB", "7EC", "7ED", "7EF" -> "ECU adicional $direccion"
+        else -> direccion
+    }
 }
 
 class ObdException(message: String) : Exception(message)

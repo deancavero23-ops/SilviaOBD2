@@ -41,16 +41,22 @@ import com.silviaobd2.obd.AlertLevel
 import com.silviaobd2.obd.Bitacora
 import com.silviaobd2.obd.BleElm327Transport
 import com.silviaobd2.obd.BluetoothElm327Transport
+import com.silviaobd2.obd.Comparacion
+import com.silviaobd2.obd.ComparadorReferencia
 import com.silviaobd2.obd.DiagnosticReport
+import com.silviaobd2.obd.DtcCatalog
+import com.silviaobd2.obd.DtcStatus
 import com.silviaobd2.obd.Elm327Protocol
 import com.silviaobd2.obd.Garages
 import com.silviaobd2.obd.GarageProfile
+import com.silviaobd2.obd.HistorialSoluciones
 import com.silviaobd2.obd.LiveSnapshot
 import com.silviaobd2.obd.PidCatalog
 import com.silviaobd2.obd.Mode01Reader
 import com.silviaobd2.obd.ObdException
 import com.silviaobd2.obd.ObdTransport
 import com.silviaobd2.obd.Profiles
+import com.silviaobd2.obd.Referencias
 import com.silviaobd2.obd.SimulatedTransport
 import com.silviaobd2.obd.UmbralConfig
 import com.silviaobd2.obd.WifiElm327Transport
@@ -170,6 +176,11 @@ class MainActivity : Activity() {
     private var rutaGrabacion = ""
     private var grabando = false
     private var ultimoInforme: DiagnosticReport? = null
+    private var codigoTecnico: String? = null
+    private val causasMarcadas = mutableSetOf<String>()
+    private val inyResultados = mutableMapOf<String, Int>()
+    private lateinit var historial: HistorialSoluciones
+    private lateinit var referencias: Referencias
     private var ultimoSnap: LiveSnapshot? = null
     private var ultimoNivel: AlertLevel? = null
     private val registros = mutableListOf<String>()
@@ -270,6 +281,9 @@ class MainActivity : Activity() {
         val prefs = getPreferences(MODE_PRIVATE)
         val guardado = prefs.getString("bitacora", "").orEmpty()
         bitacora = Bitacora(guardado)
+        historial = HistorialSoluciones(prefs.getString("soluciones", "").orEmpty())
+        referencias = Referencias(prefs.getString("referencias", "").orEmpty())
+        cargarMarcas(prefs)
         umbrales = cargarUmbrales(prefs)
         Umbrales.configurar(umbrales)
         modoConexion = prefs.getString("modo_conexion", MODO_AUTO) ?: MODO_AUTO
@@ -564,6 +578,8 @@ class MainActivity : Activity() {
         card.addView(tv(garaje().nombre + " · " + garaje().caja, 10f, gris), lp(4))
         val detalle = tv(if (modoReal && auto) s("live_wait") else "", 11f, gris)
         card.addView(detalle, lp(6))
+        val comparacion = tv(s("cmp_sin_ref"), 12f, gris).apply { gravity = Gravity.CENTER }
+        card.addView(comparacion, lp(8))
         contenedor.addView(card, lp(12))
 
         actualizador = { snap ->
@@ -595,6 +611,8 @@ class MainActivity : Activity() {
             dibujarBarra(barraTemp, numero("coolant", snap), 40.0, 120.0, amarillo)
             estado.text = if (modoReal) s("dash_status_real") else s("dash_status_demo")
             detalle.text = "${snap.origin}\n${snap.resumen()}"
+            comparacion.text = resumenComparacion(snap)
+            comparacion.setTextColor(colorComparacion(snap))
         }
 
         agregarBoton(s("btn_tiempo_real"), { mostrarPantalla("tiempo") }, verde, fondo, 12)
@@ -604,12 +622,14 @@ class MainActivity : Activity() {
         agregarBoton(s("btn_auto_real") + " · " + s(if (auto) "auto_on" else "auto_off"), { alternarAuto() }, top = 8)
         agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
         agregarBoton(s("btn_scan_real"), { escanear(true) }, top = 8)
+        agregarBoton(s("btn_comparar"), { pedirReferencias() }, amarillo, fondo, 8)
         agregar(estadoConexion, 12f, if (modoReal) verde else amarillo, top = 10)
     }
 
     private fun pantallaTiempo() {
         val datos = agregar(s("live_wait"), 14f, verde, top = 12)
         val aviso = agregar("", 13f, verde, top = 8)
+        val comparacion = agregar(s("cmp_sin_ref"), 13f, gris, top = 6)
         val estadoLectura = agregar(
             ultimaLecturaEstado.ifBlank { s("live_wait") }, 12f, amarillo, top = 6
         )
@@ -628,13 +648,17 @@ class MainActivity : Activity() {
             aviso.text = snap.aviso()
             val color = colorPorNivel(snap)
             aviso.setTextColor(color)
+            comparacion.text = resumenComparacion(snap)
+            comparacion.setTextColor(colorComparacion(snap))
             ultimaLecturaEstado = s("live_ok", snap.origin)
             estadoLectura.text = ultimaLecturaEstado
             estadoLectura.setTextColor(verde)
         }
         agregarBoton(s("btn_auto_real") + " · " + s(if (auto) "auto_on" else "auto_off"), { alternarAuto() }, top = 12)
         agregarBoton(s("btn_freq2", frecuencia), { cambiarFrecuencia() }, top = 8)
+        agregarBoton(s("btn_comparar"), { pedirReferencias() }, amarillo, fondo, 8)
         agregar(if (modoReal) s("note_real") else s("note_demo"), 12f, gris, top = 10)
+        agregar(s("cmp_nota"), 11f, gris, top = 6)
         agregar(s("note_colores"), 11f, gris, top = 6)
     }
 
@@ -648,6 +672,8 @@ class MainActivity : Activity() {
             actualizarFilasMetricas(filas, contenedorFilas, snap, true)
         }
         agregar(s("legend_fuentes"), 12f, gris, top = 10)
+        agregarBoton(s("btn_comparar"), { pedirReferencias() }, amarillo, fondo, 8)
+        agregar(s("cmp_nota"), 11f, gris, top = 6)
         agregar(s("label_ac_check"), 12f, amarillo, top = 10)
         agregar(s("label_bobinas_check"), 12f, amarillo, top = 4)
         agregar(s("label_inyectores_check"), 12f, amarillo, top = 4)
@@ -660,16 +686,36 @@ class MainActivity : Activity() {
     private fun pantallaDtc() {
         agregar(estadoScan, 13f, amarillo, top = 12)
         val informe = ultimoInforme
-        val texto = if (informe == null) {
-            s("status_no_report")
+        if (informe == null) {
+            agregar(s("status_no_report"), 13f, blanco, top = 10)
         } else {
-            formatearReporte(informe)
+            agregar(s("dtc_titulo"), 15f, verde, true, 12)
+            if (informe.dtcs.isEmpty()) {
+                agregar(s("dtc_sin_datos"), 13f, gris, top = 8)
+            } else {
+                informe.dtcs.forEach { dtc ->
+                    val critico = dtc.status == DtcStatus.CONFIRMADO ||
+                        dtc.status == DtcStatus.AMBOS
+                    agregar(
+                        "• ${dtc.code} · ${dtc.description} [${dtc.status}]",
+                        14f,
+                        if (critico) rojo else amarillo,
+                        true,
+                        6
+                    )
+                    agregarBoton(s("btn_ver_tecnico_code", dtc.code), {
+                        codigoTecnico = dtc.code
+                        mostrarPantalla("tecnico")
+                    }, amarillo, fondo, 2)
+                }
+            }
+            agregar(formatearReporte(informe), 12f, blanco, top = 12).typeface =
+                Typeface.MONOSPACE
         }
-        val salida = agregar(texto, 13f, blanco, top = 10)
-        salida.typeface = Typeface.MONOSPACE
 
         agregarBoton(s("btn_scan_real"), { escanear(true) }, verde, fondo, 12)
         agregarBoton(s("btn_scan_demo2"), { escanear(false) }, gris, blanco, 8)
+        agregarBoton(s("btn_ver_ecu"), { mostrarPantalla("ecu") }, gris, blanco, 8)
         agregarBoton(s("btn_clear2"), { confirmarBorrado() }, rojo, blanco, 8)
         agregarBoton(s("btn_log2"), { alternarBitacora() }, amarillo, fondo, 8)
         agregar(bitacora.formato(), 11f, gris, top = 8)
@@ -915,6 +961,22 @@ class MainActivity : Activity() {
         agregar("${s("label_pids")}: ${informe?.pids ?: LiveSnapshot.SIN_DATO}", 13f, blanco, top = 8)
         agregar("${s("label_readiness")}: ${informe?.readiness ?: LiveSnapshot.SIN_DATO}", 13f, gris, top = 6)
 
+        agregar(s("label_cvt_ecu"), 14f, amarillo, true, 12)
+        val ecus = informe?.ecus.orEmpty()
+        val tcmDetectada = ecus.any {
+            it.equals("7E9", ignoreCase = true) ||
+                (it.startsWith("18DA", ignoreCase = true) && !it.equals("18DAF110", ignoreCase = true))
+        }
+        agregar(
+            s("label_ecus_detectadas", if (ecus.isEmpty()) LiveSnapshot.SIN_DATO else ecus.joinToString(", ")),
+            12f, blanco, top = 6
+        )
+        agregar(
+            s("cvt_estado", s(if (tcmDetectada) "cvt_ecu_si" else "cvt_ecu_no")),
+            13f, if (tcmDetectada) verde else gris, true, 6
+        )
+        agregar(s("note_cvt"), 11f, gris, top = 8)
+
         agregar(s("label_sensores_ecu", sensoresSoportados()), 13f, verde, true, 14)
         val sensores = agregar(sensoresSoportados(), 12f, blanco, top = 6)
         sensores.typeface = Typeface.MONOSPACE
@@ -1055,8 +1117,37 @@ class MainActivity : Activity() {
         agregar(s("label_bobinas_check"), 13f, amarillo, true, 14)
         agregar(s("label_inyectores_check"), 13f, amarillo, top = 4)
         agregar(s("note_bobinas"), 11f, gris, top = 6)
+
+        agregar(s("iny_steps_title"), 13f, verde, true, 14)
+        recursosStringArray("iny_pasos").forEachIndexed { indice, paso ->
+            val clave = indice.toString()
+            val estado = inyResultados[clave] ?: 0
+            val simbolo = when (estado) {
+                1 -> "✓"
+                2 -> "✗"
+                else -> "○"
+            }
+            agregarBoton(
+                "$simbolo ${indice + 1}. $paso",
+                {
+                    inyResultados[clave] = (estado + 1) % 3
+                    guardarMarcas()
+                    refrescarPantalla()
+                },
+                when (estado) {
+                    1 -> verde
+                    2 -> rojo
+                    else -> gris
+                },
+                if (estado == 0) blanco else fondo,
+                2
+            )
+        }
+        agregarBoton(s("btn_registrar_iny"), { registrarPruebaInyectores() }, verde, fondo, 12)
+        agregar(s("note_iny_check"), 11f, gris, top = 6)
         agregar(s("note_iny_seguridad"), 11f, rojo, top = 8)
-        agregarBoton(s("btn_scan_real"), { escanear(true) }, verde, fondo, 12)
+        agregarBoton(s("btn_scan_real"), { escanear(true) }, amarillo, fondo, 12)
+        agregarBoton(s("btn_sensores"), { mostrarPantalla("sensores") }, gris, blanco, 8)
     }
 
     private fun pantallaService() {
@@ -1092,13 +1183,67 @@ class MainActivity : Activity() {
     }
 
     private fun pantallaTecnico() {
-        val codigo = ultimoInforme?.dtcs?.firstOrNull()?.code ?: LiveSnapshot.SIN_DATO
+        val disponibles = ultimoInforme?.dtcs.orEmpty()
+        val codigo = codigoTecnico?.takeIf { it != LiveSnapshot.SIN_DATO }
+            ?: disponibles.firstOrNull()?.code
         agregar(s("note_tecnico"), 12f, gris, top = 12)
+
+        if (disponibles.isNotEmpty() && codigo != null) {
+            val fila = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            disponibles.forEach { dtc ->
+                val seleccionado = dtc.code == codigo
+                fila.addView(
+                    boton(
+                        if (seleccionado) "✓ ${dtc.code}" else dtc.code,
+                        {
+                            codigoTecnico = dtc.code
+                            refrescarPantalla()
+                        },
+                        if (seleccionado) verde else gris,
+                        if (seleccionado) fondo else blanco
+                    )
+                )
+            }
+            contenedor.addView(fila, lp(8))
+        }
+
+        if (codigo == null) {
+            agregar(s("tech_sin_codigo"), 13f, amarillo, top = 10)
+            agregarBoton(s("btn_scan_real"), { escanear(true) }, verde, fondo, 12)
+            agregarBoton(s("btn_historial_soluciones"), { mostrarHistorial(null) }, gris, blanco, 8)
+            return
+        }
+
+        val dtc = disponibles.firstOrNull { it.code == codigo }
         agregar(s("tech_codigo", codigo), 18f, rojo, true, 10)
-        agregar(s("tech_causa"), 13f, blanco, top = 8)
-        agregar(s("tech_pasos"), 13f, blanco, top = 8)
-        agregar(s("tech_esquema"), 12f, gris, top = 8)
-        agregar(s("tech_recomendacion"), 13f, amarillo, top = 8)
+        agregar(dtc?.description ?: DtcCatalog.describe(codigo), 14f, blanco, top = 4)
+        agregar("${s("label_estado")}: ${dtc?.status ?: DtcStatus.CONFIRMADO}", 12f, amarillo, top = 4)
+
+        agregar(s("tech_causas_titulo"), 13f, verde, true, 14)
+        DtcCatalog.causas(codigo).forEachIndexed { indice, causa ->
+            val clave = "$codigo|$causa"
+            val marcada = causasMarcadas.contains(clave)
+            agregarBoton(
+                "${if (marcada) "✓" else "○"} ${indice + 1}. $causa",
+                {
+                    if (marcada) causasMarcadas.remove(clave) else causasMarcadas.add(clave)
+                    guardarMarcas()
+                    refrescarPantalla()
+                },
+                if (marcada) verde else gris,
+                if (marcada) fondo else blanco,
+                2
+            )
+        }
+        agregar(s("tech_marcar_ayuda"), 11f, gris, top = 8)
+        agregar(s("tech_pasos"), 12f, blanco, top = 10)
+        agregar(s("tech_esquema"), 11f, gris, top = 6)
+        agregar(s("tech_recomendacion"), 12f, amarillo, top = 6)
+
+        agregarBoton(s("btn_sol_resuelto"), { guardarSolucion(codigo, true) }, verde, fondo, 12)
+        agregarBoton(s("btn_sol_pendiente"), { guardarSolucion(codigo, false) }, amarillo, fondo, 8)
+        agregarBoton(s("btn_historial_soluciones"), { mostrarHistorial(codigo) }, gris, blanco, 8)
+        agregar(historial.formato(codigo, s("sol_sin_historial")), 11f, gris, top = 8)
     }
 
     private fun pantallaInforme() {
@@ -1124,6 +1269,112 @@ class MainActivity : Activity() {
         if (texto == LiveSnapshot.SIN_DATO) return null
         val limpio = texto.replace(".", "").replace(',', '.')
         return Regex("[0-9]+(?:\\.[0-9]+)?").find(limpio)?.value?.toDoubleOrNull()
+    }
+
+    // ---------- Comparación con valores de referencia ----------
+
+    /** Acepta "2140", "2.140", "14,1" y "14.1" sin depender del teclado del usuario. */
+    private fun numeroDeTexto(texto: String): Double? {
+        val t = texto.trim()
+        val coma = t.lastIndexOf(',')
+        val punto = t.lastIndexOf('.')
+        val normalizado = when {
+            coma >= 0 && punto >= 0 ->
+                if (coma > punto) t.replace(".", "").replace(',', '.') else t.replace(",", "")
+            coma >= 0 -> t.replace(',', '.')
+            punto >= 0 && t.length - punto == 4 -> t.replace(".", "")
+            else -> t
+        }
+        return Regex("-?[0-9]+(?:\\.[0-9]+)?").find(normalizado)?.value?.toDoubleOrNull()
+    }
+
+    private fun fmtCmp(valor: Double): String =
+        String.format(Locale("es", "ES"), "%.1f", valor)
+
+    private fun comparaciones(snap: LiveSnapshot): List<Pair<String, Comparacion>> =
+        snap.metrics.mapNotNull { metrica ->
+            val referencia = referencias.valor(metrica.id) ?: return@mapNotNull null
+            val valor = numeroDeTexto(metrica.value) ?: return@mapNotNull null
+            metrica.id to ComparadorReferencia.comparar(
+                metrica.id, valor, referencia, metrica.level
+            )
+        }
+
+    private fun resumenComparacion(snap: LiveSnapshot): String {
+        if (referencias.estaVacio()) return s("cmp_sin_ref")
+        val lista = comparaciones(snap)
+        if (lista.isEmpty()) return s("cmp_sin_valor")
+        val fuera = lista.count { !it.second.dentro }
+        return if (fuera == 0) {
+            s("cmp_dentro", lista.size)
+        } else {
+            s("cmp_fuera", fuera, lista.size)
+        }
+    }
+
+    private fun colorComparacion(snap: LiveSnapshot): Int {
+        if (referencias.estaVacio()) return gris
+        val lista = comparaciones(snap)
+        return when {
+            lista.isEmpty() -> gris
+            lista.any { !it.second.dentro } -> amarillo
+            else -> verde
+        }
+    }
+
+    private fun pedirReferencias() {
+        val ids = listOf("rpm", "speed", "coolant", "voltage", "load", "tps", "maf", "stft", "ltft")
+        val campos = linkedMapOf<String, EditText>()
+        val caja = ScrollView(this)
+        val filas = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 12, 24, 12)
+        }
+        ids.forEach { id ->
+            val metrica = ultimoSnap?.metrics?.firstOrNull { it.id == id }
+            filas.addView(
+                tv("${metrica?.label ?: id} · ${s("label_origen")}: ${metrica?.value ?: LiveSnapshot.SIN_DATO}", 13f, blanco),
+                lp(8)
+            )
+            val campo = EditText(this).apply {
+                hint = s("cmp_hint")
+                setText(referencias.valor(id)?.let { fmtCmp(it) } ?: "")
+                inputType = InputType.TYPE_CLASS_NUMBER or
+                    InputType.TYPE_NUMBER_FLAG_DECIMAL or
+                    InputType.TYPE_NUMBER_FLAG_SIGNED
+                minHeight = 56
+            }
+            campos[id] = campo
+            filas.addView(campo, lp(2))
+        }
+        caja.addView(filas)
+        AlertDialog.Builder(this)
+            .setTitle(s("cmp_titulo"))
+            .setView(caja)
+            .setPositiveButton(s("btn_guardar")) { _, _ ->
+                campos.forEach { (id, campo) ->
+                    val valor = numeroDeTexto(campo.text.toString())
+                    if (valor == null) referencias.quitar(id) else referencias.poner(id, valor)
+                }
+                guardarReferencias()
+                refrescarPantalla()
+            }
+            .setNeutralButton(s("cmp_borrar")) { _, _ ->
+                referencias.limpiar()
+                guardarReferencias()
+                refrescarPantalla()
+            }
+            .setNegativeButton(s("clear_no"), null)
+            .show()
+    }
+
+    private fun pedirReferenciaUnica(id: String, etiqueta: String) {
+        pedirTexto(s("cmp_titulo") + " · $etiqueta", referencias.valor(id)?.let { fmtCmp(it) } ?: "") { texto ->
+            val valor = numeroDeTexto(texto)
+            if (valor == null) referencias.quitar(id) else referencias.poner(id, valor)
+            guardarReferencias()
+            refrescarPantalla()
+        }
     }
 
     private fun dibujarBarra(vista: TextView, valor: Double?, min: Double, max: Double, color: Int) {
@@ -2166,7 +2417,7 @@ class MainActivity : Activity() {
                     protocolo.initialize()
                     val confirmado = protocolo.clearDtc()
                     codigosDespues = try {
-                        protocolo.readDtc()
+                        protocolo.readAllDtc()
                     } catch (e: Exception) {
                         null
                     }
@@ -2213,6 +2464,101 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             // La bitácora es local; si falla el almacenamiento, se mantiene en memoria.
         }
+    }
+
+    private fun guardarHistorial() {
+        try {
+            getPreferences(MODE_PRIVATE).edit()
+                .putString("soluciones", historial.serializar())
+                .apply()
+        } catch (e: Exception) {
+            // El historial se mantiene en memoria si falla el almacenamiento local.
+        }
+    }
+
+    private fun guardarReferencias() {
+        try {
+            getPreferences(MODE_PRIVATE).edit()
+                .putString("referencias", referencias.serializar())
+                .apply()
+        } catch (e: Exception) {
+            // Las referencias se mantienen en memoria si falla el almacenamiento local.
+        }
+    }
+
+    private fun cargarMarcas(prefs: android.content.SharedPreferences) {
+        causasMarcadas.clear()
+        prefs.getString("causas_marcadas", "").orEmpty()
+            .split(";").filter { it.isNotBlank() }.forEach { causasMarcadas.add(it) }
+        inyResultados.clear()
+        prefs.getString("iny_resultados", "").orEmpty()
+            .split(";").filter { it.isNotBlank() }.forEach { parte ->
+                val valores = parte.split(":", limit = 2)
+                val estado = valores.getOrNull(1)?.toIntOrNull()
+                if (estado != null) inyResultados[valores[0]] = estado
+            }
+    }
+
+    private fun guardarMarcas() {
+        try {
+            getPreferences(MODE_PRIVATE).edit()
+                .putString("causas_marcadas", causasMarcadas.joinToString(";"))
+                .putString(
+                    "iny_resultados",
+                    inyResultados.map { "${it.key}:${it.value}" }.joinToString(";")
+                )
+                .apply()
+        } catch (e: Exception) {
+            // Las marcas se conservan en memoria durante la sesión.
+        }
+    }
+
+    private fun recursosStringArray(nombre: String): Array<String> {
+        val id = resources.getIdentifier(nombre, "array", packageName)
+        return if (id != 0) resources.getStringArray(id) else emptyArray()
+    }
+
+    private fun registrarPruebaInyectores() {
+        val resumen = recursosStringArray("iny_pasos").mapIndexed { indice, _ ->
+            val estado = inyResultados[indice.toString()] ?: 0
+            "${indice + 1}=" + when (estado) {
+                1 -> "OK"
+                2 -> "REVISAR"
+                else -> "—"
+            }
+        }.joinToString(" · ")
+        val codigos = ultimosCodigos().filter {
+            it.startsWith("P03") || it.startsWith("P017")
+        }
+        bitacora.registrar(s("log_iny_action"), codigos, resumen)
+        guardarBitacora()
+        Toast.makeText(this, s("iny_registrado"), Toast.LENGTH_LONG).show()
+        refrescarPantalla()
+    }
+
+    private fun guardarSolucion(codigo: String, resuelto: Boolean) {
+        val causas = DtcCatalog.causas(codigo).filter {
+            causasMarcadas.contains("$codigo|$it")
+        }
+        val resultado = s(if (resuelto) "sol_resuelto" else "sol_pendiente")
+        historial.registrar(codigo, causas, resultado)
+        bitacora.registrar(
+            s("log_solucion_action"),
+            listOf(codigo),
+            causas.joinToString(" + ").ifBlank { "—" } + " → " + resultado
+        )
+        guardarHistorial()
+        guardarBitacora()
+        refrescarPantalla()
+        voz.anunciar(resultado, AlertLevel.UNKNOWN)
+    }
+
+    private fun mostrarHistorial(codigo: String?) {
+        AlertDialog.Builder(this)
+            .setTitle(s("btn_historial_soluciones"))
+            .setMessage(historial.formato(codigo, s("sol_sin_historial")))
+            .setPositiveButton(s("btn_back"), null)
+            .show()
     }
 
     private fun guardarGrabacion() {
@@ -2262,7 +2608,11 @@ class MainActivity : Activity() {
 
     private fun formatearReporte(informe: DiagnosticReport): String {
         val sb = StringBuilder()
-        informe.dtcs.forEach { sb.append("• ${it.code} · ${it.description} [${it.status}]\n") }
+        if (informe.dtcs.isEmpty()) {
+            sb.append(s("dtc_sin_datos")).append('\n')
+        } else {
+            informe.dtcs.forEach { sb.append("• ${it.code} · ${it.description} [${it.status}]\n") }
+        }
         val f = informe.freezeFrame
         sb.append("\nFreeze frame: ")
         if (f == null) {
@@ -2339,6 +2689,7 @@ class MainActivity : Activity() {
             snap.metrics.forEach { metrica ->
                 val vista = tv("", 13f, gris, true)
                 vista.typeface = Typeface.MONOSPACE
+                vista.setOnClickListener { pedirReferenciaUnica(metrica.id, metrica.label) }
                 padre.addView(vista, lp(4))
                 filas[metrica.id] = vista
             }
@@ -2346,17 +2697,37 @@ class MainActivity : Activity() {
         snap.metrics.forEach { metrica ->
             val vista = filas[metrica.id] ?: return@forEach
             val estado = nivelTexto(metrica.level)
-            vista.text = if (conFuente) {
+            val base = if (conFuente) {
                 "${metrica.label.padEnd(16)} ${metrica.value.padEnd(22)} " +
                     "${metrica.source} · $estado"
             } else {
                 "${metrica.label.padEnd(16)} ${metrica.value.padEnd(22)} $estado"
             }
-            vista.setTextColor(when (metrica.level) {
-                AlertLevel.CRIT -> rojo
-                AlertLevel.WARN -> amarillo
-                AlertLevel.OK -> verde
-                AlertLevel.UNKNOWN -> gris
+            val referencia = referencias.valor(metrica.id)
+            val valorSilvia = numeroDeTexto(metrica.value)
+            val cmp = if (referencia != null && valorSilvia != null) {
+                ComparadorReferencia.comparar(metrica.id, valorSilvia, referencia, metrica.level)
+            } else null
+            val textoCmp = when {
+                referencia == null -> ""
+                cmp == null -> " · " + s("cmp_sin_valor")
+                else -> " · " + s(
+                    "cmp_fila",
+                    fmtCmp(referencia!!),
+                    (if (cmp.delta >= 0) "+" else "") + fmtCmp(cmp.delta),
+                    s(if (cmp.dentro) "cmp_estado_dentro" else "cmp_estado_fuera")
+                )
+            }
+            vista.text = base + textoCmp
+            vista.setTextColor(when {
+                cmp != null && !cmp.dentro ->
+                    if (kotlin.math.abs(cmp.delta) > cmp.tolerancia * 2) rojo else amarillo
+                else -> when (metrica.level) {
+                    AlertLevel.CRIT -> rojo
+                    AlertLevel.WARN -> amarillo
+                    AlertLevel.OK -> verde
+                    AlertLevel.UNKNOWN -> gris
+                }
             })
         }
     }

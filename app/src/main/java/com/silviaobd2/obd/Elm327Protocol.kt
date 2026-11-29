@@ -13,8 +13,36 @@ class Elm327Protocol(private val transport: ObdTransport) {
         send("ATSP0")
     }
 
-    fun readDtc(): List<Dtc> {
-        val bytes = payloadBytes(send("03"), "43")
+    /** DTC confirmados (Mode 03). Acepta cabecera CAN y respuestas ISO-TP de varios frame. */
+    fun readDtc(): List<Dtc> = decodificarDtc(send("03"), "43", DtcStatus.CONFIRMADO)
+
+    /** DTC pendientes (Mode 07). Car Scanner los muestra aunque el testigo no esté encendido. */
+    fun readPendingDtc(): List<Dtc> = decodificarDtc(send("07"), "47", DtcStatus.PENDIENTE)
+
+    /** Confirmados + pendientes, sin duplicados, con el estado combinado cuando procede. */
+    fun readAllDtc(): List<Dtc> {
+        val confirmados = readDtc()
+        val pendientes = try {
+            readPendingDtc()
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val estados = linkedMapOf<String, String>()
+        confirmados.forEach { estados[it.code] = DtcStatus.CONFIRMADO }
+        pendientes.forEach {
+            estados[it.code] = if (estados[it.code] == DtcStatus.CONFIRMADO) {
+                DtcStatus.AMBOS
+            } else {
+                DtcStatus.PENDIENTE
+            }
+        }
+        return (confirmados + pendientes).distinctBy { it.code }.map {
+            it.copy(status = estados[it.code] ?: it.status)
+        }
+    }
+
+    private fun decodificarDtc(raw: String, modo: String, estado: String): List<Dtc> {
+        val bytes = payloadBytes(raw, modo)
         val resultado = mutableListOf<Dtc>()
         var i = 0
         while (i + 1 < bytes.size) {
@@ -22,10 +50,10 @@ class Elm327Protocol(private val transport: ObdTransport) {
             val b2 = bytes[i + 1] and 0xFF
             if (b1 == 0 && b2 == 0) break
             val code = decodeDtc(b1, b2)
-            resultado.add(Dtc(code, DtcCatalog.describe(code)))
+            resultado.add(Dtc(code, DtcCatalog.describe(code), estado))
             i += 2
         }
-        return resultado
+        return resultado.distinctBy { it.code }
     }
 
     fun readFreezeFrame(): FreezeFrame? {
@@ -184,6 +212,30 @@ class Elm327Protocol(private val transport: ObdTransport) {
         return "MIL $mil · DTC confirmados $confirmados · readiness $spark / $compression"
     }
 
+    /**
+     * ECU que contestan en OBD. Solo se puede afirmar si el adaptador responde a ATH1;
+     * si ignora el comando, la lista sale vacía y la UI muestra «sin dato en esta ECU».
+     * No consulta PID propietarios de la TCM.
+     */
+    fun readEcuHeaders(): List<String> {
+        send("ATH1")
+        try {
+            val encontradas = linkedSetOf<String>()
+            send("03").lines().forEach { linea ->
+                val hex = limpiarLinea(linea).uppercase()
+                when {
+                    hex.length >= 5 && hex.startsWith("7E") && hex[2] in '8'..'F' ->
+                        encontradas.add(hex.take(3))
+                    hex.length >= 8 && hex.startsWith("18DA") ->
+                        encontradas.add(hex.take(8))
+                }
+            }
+            return encontradas.toList()
+        } finally {
+            send("ATH0")
+        }
+    }
+
     /** Borrado de DTC. La UI debe pedir confirmación antes de llamarlo. */
     fun clearDtc(): Boolean {
         val respuesta = normalizar(send("04"))
@@ -194,14 +246,15 @@ class Elm327Protocol(private val transport: ObdTransport) {
     fun fullScan(closeTransport: Boolean = true): DiagnosticReport {
         try {
             initialize()
-            val dtcs = readDtc()
+            val dtcs = readAllDtc()
             val freeze = readFreezeFrame()
             val mode06 = readMode06()
             val vin = readVin()
             val pids = try { readSupportedPids() } catch (e: Exception) { null }
             val pidInfo = try { readPidInfo() } catch (e: Exception) { null }
             val readiness = try { readReadiness() } catch (e: Exception) { null }
-            return DiagnosticReport(dtcs, freeze, mode06, vin, pids, readiness, pidInfo)
+            val ecus = try { readEcuHeaders() } catch (e: Exception) { emptyList() }
+            return DiagnosticReport(dtcs, freeze, mode06, vin, pids, readiness, pidInfo, ecus)
         } finally {
             if (closeTransport) transport.close()
         }
@@ -209,24 +262,58 @@ class Elm327Protocol(private val transport: ObdTransport) {
 
     private fun send(comando: String): String = transport.send(comando)
 
+    /**
+     * Extrae el payload detrás del byte de modo. Los ELM327 reales pueden responder:
+     * - "43 03 01 …" (sin cabeceras)
+     * - "7E8 06 43 03 01 …" (cabecera CAN + longitud)
+     * - "7E8 10 14 43 …" + "7E8 21 …" (ISO-TP de varios frame)
+     * El demo histórico usa la primera forma, pero los clones del coche suelen usar las otras.
+     */
     private fun payloadBytes(raw: String, modeByte: String): List<Int> {
-        val linea = raw.lines()
-            .map { it.trim() }
+        val salida = mutableListOf<Int>()
+        var enContinuacion = false
+        raw.lines().map { it.trim() }.forEach { linea ->
+            val util = sinCabecera(limpiarLinea(linea))
+            if (util.isEmpty()) return@forEach
+
+            val esContinuacion = util.length >= 2 && util[0] == '2'
+            if (enContinuacion && esContinuacion) {
+                addBytes(util.substring(2), salida)
+                return@forEach
+            }
+            val inicio = util.indexOf(modeByte, ignoreCase = true)
+            if (inicio >= 0 && inicio <= 10) {
+                addBytes(util.substring(inicio + modeByte.length), salida)
+                enContinuacion = true
+            }
+        }
+        if (salida.isNotEmpty()) return salida
+
+        // Compatibilidad con respuestas de una sola línea que no tienen cabecera.
+        val linea = raw.lines().map { it.trim() }
             .firstOrNull { limpiarLinea(it).startsWith(modeByte, ignoreCase = true) }
             ?: return emptyList()
-
         val hex = limpiarLinea(linea)
-        val inicio = hex.indexOf(modeByte, ignoreCase = true)
-        if (inicio < 0) return emptyList()
+        val datos = if (hex.length >= modeByte.length) hex.substring(modeByte.length) else ""
+        addBytes(datos, salida)
+        return salida
+    }
 
-        val datos = hex.substring(inicio + modeByte.length)
-        val salida = mutableListOf<Int>()
+    private fun sinCabecera(hex: String): String {
+        val h = hex.uppercase()
+        return when {
+            h.length >= 5 && h.startsWith("7E") && h[2] in '8'..'F' -> hex.substring(3)
+            h.length >= 8 && h.startsWith("18DA") -> hex.substring(8)
+            else -> hex
+        }
+    }
+
+    private fun addBytes(hex: String, destino: MutableList<Int>) {
         var i = 0
-        while (i + 1 < datos.length) {
-            datos.substring(i, i + 2).toIntOrNull(16)?.let { salida.add(it) }
+        while (i + 1 < hex.length) {
+            hex.substring(i, i + 2).toIntOrNull(16)?.let { destino.add(it) }
             i += 2
         }
-        return salida
     }
 
     private fun limpiarLinea(linea: String): String {

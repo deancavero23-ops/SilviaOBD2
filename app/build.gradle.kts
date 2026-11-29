@@ -21,8 +21,8 @@ android {
         applicationId = "com.silviaobd2"
         minSdk = 24
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.3.5"
+        versionCode = 13
+        versionName = "0.3.6"
     }
 
     buildTypes {

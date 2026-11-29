@@ -261,4 +261,53 @@ Procedura manuale: seguire l’ordine di accensione del costruttore.</string>
     <string name="mode06_fuera">fuori intervallo</string>
     <string name="mode06_dentro">nell intervallo</string>
     <string name="note_mode06">Ogni MID e un monitor (misfire, carburante, componenti, catalizzatore, O2). Valore, min e max arrivano dalla ECU; non e un test ufficiale delle emissioni ne una misura dei gas.</string>
+    <string name="btn_comparar">Confronta con Car Scanner</string>
+    <string name="cmp_titulo">Confronta con Car Scanner (riferimento manuale)</string>
+    <string name="cmp_hint">valore di riferimento</string>
+    <string name="cmp_borrar">Rimuovi riferimenti</string>
+    <string name="cmp_nota">L’adattatore gestisce una sola connessione: Silvia non può leggere Car Scanner in diretta. Scrivi qui i valori che vedi là per confrontarli.</string>
+    <string name="cmp_sin_ref">Nessun riferimento: tocca “Confronta con Car Scanner”</string>
+    <string name="cmp_sin_valor">nessun valore confrontabile</string>
+    <string name="cmp_fila">Rif %1$s · Δ %2$s · %3$s</string>
+    <string name="cmp_estado_dentro">dentro</string>
+    <string name="cmp_estado_fuera">fuori</string>
+    <string name="cmp_dentro">Confronto: %1$d dentro intervallo</string>
+    <string name="cmp_fuera">Confronto: %1$d di %2$d fuori intervallo</string>
+    <string name="dtc_titulo">Codici rilevati</string>
+    <string name="dtc_sin_datos">Nessun DTC in memoria (Mode 03/07). Se Car Scanner mostra un altro codice, può essere in un’altra modalità o ECU: controlla “ECU rilevate”.</string>
+    <string name="btn_ver_tecnico_code">Vedi cause di %1$s</string>
+    <string name="btn_ver_ecu">Vedi ECU rilevate</string>
+    <string name="label_cvt_ecu">ECU cambio CVT (TCM)</string>
+    <string name="label_ecus_detectadas">ECU che hanno risposto: %1$s</string>
+    <string name="cvt_estado">TCM: %1$s</string>
+    <string name="cvt_ecu_si">risponde su OBD standard</string>
+    <string name="cvt_ecu_no">nessun dato su questa ECU</string>
+    <string name="note_cvt">Verifica solo con OBD standard. ATF, pressione e adattamenti del JATCO JF011E/RE0F10A richiedono un PID proprietario: Silvia non li inventa né li modifica.</string>
+    <string name="tech_sin_codigo">Nessun codice selezionato. Esegui la scansione e tocca “Vedi cause” su un DTC.</string>
+    <string name="tech_causas_titulo">Cause possibili (tocca per spuntare)</string>
+    <string name="tech_marcar_ayuda">Spunta la causa confermata dalla tua prova. Salvandola, finisce nel log e nella cronologia delle soluzioni.</string>
+    <string name="btn_sol_resuelto">Salva come soluzione (risolto)</string>
+    <string name="btn_sol_pendiente">Salva come in attesa</string>
+    <string name="log_solucion_action">Soluzione registrata</string>
+    <string name="sol_resuelto">risolto</string>
+    <string name="sol_pendiente">in attesa</string>
+    <string name="btn_historial_soluciones">Vedi cronologia soluzioni</string>
+    <string name="sol_sin_historial">Nessuna soluzione registrata</string>
+    <string name="iny_steps_title">Guida manuale (tocca: ○ non spuntato → ✓ OK → ✗ da controllare)</string>
+    <string name="btn_registrar_iny">Registra prova iniettori</string>
+    <string name="log_iny_action">Prova iniettori</string>
+    <string name="iny_registrado">Prova iniettori registrata nel log</string>
+    <string name="note_iny_check">Guida con lampada noid/fase e multimetro. L’ELM327 non può tagliare gli iniettori né misurarne la corrente.</string>
+    <string-array name="iny_pasos">
+        <item>Conferma DTC e salva freeze frame</item>
+        <item>Controlla candele e bobine (scintilla sui 4 cilindri)</item>
+        <item>Misura la resistenza dell’iniettore con multimetro (confronta i 4)</item>
+        <item>Lampada noid su ogni connettore: verifica impulso durante l’avviamento</item>
+        <item>Verifica 12 V e massa sul connettore dell’iniettore</item>
+        <item>Controlla pressione carburante, filtro e trim (Mode 01)</item>
+        <item>Cerca perdite di vuoto e controlla il MAF se c’è P0171</item>
+        <item>Verifica compressione e accensione prima di incolpare l’iniettore</item>
+        <item>Non scollegare iniettori a motore caldo né per molto tempo</item>
+        <item>Non cancellare il DTC finché la causa non è risolta</item>
+    </string-array>
 </resources>

@@ -68,8 +68,8 @@ jobs:
         run: |
           gradle :app:assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/SilviaOBD2-0.3.5.apk
-          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.5.apk
+             app/build/outputs/apk/release/SilviaOBD2-0.3.6.apk
+          sha256sum app/build/outputs/apk/release/SilviaOBD2-0.3.6.apk
 
       - name: Verificar firma APK
         run: |
@@ -81,38 +81,34 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: SilviaOBD2-v0.3.5-firmada
-          path: app/build/outputs/apk/release/SilviaOBD2-0.3.5.apk
+          name: SilviaOBD2-v0.3.6-firmada
+          path: app/build/outputs/apk/release/SilviaOBD2-0.3.6.apk
 
       - name: Publicar en GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.5
-          name: Silvia OBD2 v0.3.5 (firmada)
+          tag_name: v0.3.6
+          name: Silvia OBD2 v0.3.6 (firmada)
           body: |
             APK firmada con el keystore de Silvia OBD2.
 
-            Novedades de esta versión:
-            - "Todos los sensores" muestra los PID numéricos que la ECU declara en 0100/0120/0140/0160, con su escala real y etiqueta OBD/CALC/GPS. Antes solo salían las métricas básicas; ahora se consultan también presión de riel, MAP, avance, temperatura de aire/ambiente/catalizador, lambdas, trims B2, running time, distancia y mariposa relativa, entre otros. Si un PID no responde: "sin dato en esta ECU".
-            - Sin scan previo se mantiene el conjunto básico compatible con BLE/clones; con scan, Mode01Reader consulta solo los PID declarados por tu ECU.
+            Novedades de v0.3.6 (correcciones del reporte de prueba):
+            - Lectura de DTC corregida: antes solo se aceptaban respuestas que EMPEZABAN por "43". Los ELM327 reales sobre CAN responden "7E8 06 43 …" o en varios frame ISO-TP; ahora se extrae el payload con cabecera, byte de longitud y continuaciones. Eso explicaba que Car Scanner marcara P0171 y Silvia dijera que no encontró códigos.
+            - Mode 07 añadido: los DTC pendientes también se informan, con estado CONFIRMADO / PENDIENTE / CONFIRMADO + PENDIENTE. Si no hay DTC se dice explícitamente "Sin DTC en memoria (Mode 03/07)" y se ofrece ver las ECU que respondieron.
+            - Cada DTC enlaza con el modo técnico: causas posibles tiqueables, botón "Guardar como solución (resuelto)" o "pendiente", registro en bitácora e historial de soluciones por código que persiste al reiniciar.
+            - Inyectores: además de contadores Mode 06 y DTC P03xx, hay un asistente manual de 10 pasos con ○ / ✓ / ✗ y registro en bitácora. Sigue siendo solo lectura y guía: el ELM327 no corta inyectores.
+            - ECU de la caja CVT: la pantalla ECU/VIN muestra qué direcciones OBD respondieron (7E8 motor, 7E9 TCM si aplica) y si hay dato de TCM. ATF, presión y adaptaciones siguen marcados "sin dato en esta ECU" porque requieren PID propietario; Silvia no los inventa ni modifica.
+            - Datos en vivo con comparación: botón "Comparar con Car Scanner" para escribir los valores que ves en el otro escáner. Cada fila muestra Ref, delta y dentro/fuera de parámetro, y el tablero resume cuántos quedan fuera. El adaptador solo atiende una conexión, por eso la referencia es manual y nunca se presenta como lectura directa de Car Scanner.
 
-            - Prueba de emisiones ampliada: Mode 06 lee grupos completos de 5 bytes (MID, TID, valor, mínimo y máximo), admite varios frame ISO-TP y agrupa los resultados por monitor. La pantalla Emisiones indica cuántos monitores hay y marca "fuera de rango" cuando valor > máx o valor < mín.
-
-            - Demo de alertas fuera de rango: en Configuración hay un botón "Demo fuera de rango". Sin coche, simula 6800 rpm, 150 °C de refrigerante, 10,8 V, LTFT +25 %, aceite 145 °C y catalizador 950 °C. Las filas se ponen rojas/ámbar, el estado pasa a FALLO CRÍTICO, vibra el teléfono y la voz lee el aviso sin emoji. Sigue siendo dato simulado y nunca se presenta como real.
-            - "Sin dato" ya no se resume como "todo correcto": ahora dice "Sin datos suficientes para evaluar todos los parámetros" y el color general es gris.
-
-            - Heredado de v0.3.4: pantalla ECU/VIN con capacidades reales y línea específica de refrigerante (0105); A/C marcado "sin dato en esta ECU"; bobinas/inyectores sin voltaje/corriente por cilindro, con P0301-P0304 y contadores Mode 06 por cilindro en la pantalla Inyectores. Silvia nunca corta inyectores ni hace reset de TCM.
-            - Heredado de v0.3.3: PID consultados uno por uno, color propio por métrica, 015C aceite motor, 01A6 odómetro si existe, borrado DTC con relectura, modelo del carro, kilometraje y recordatorio local de CVT.
-            - Heredado de v0.3.2: tablero de relojes digitales, origen real (BLUETOOTH/BLE/WIFI/SIMULADO), estado de lectura, botón ON/OFF y voz en el idioma elegido.
-            - Transportes Bluetooth SPP, BLE (GATT UART) y WiFi/TCP; modo Auto; buscador BLE; handshake tolerante con clones ELM327.
-            - 17 pantallas + menú, 1-5 Hz, umbrales configurables, altitud GPS, grabación CSV y bitácora. Sin anuncios ni telemetría.
+            Heredado de v0.3.5: PID declarados por la ECU en 0100/0120/0140/0160, Mode 06 con valor/mín/máx, demo fuera de rango, "sin dato" nunca resume como "todo correcto", Bluetooth SPP/BLE/WiFi, 17 pantallas + menú, 1-5 Hz, umbrales, voz es/it/en sin emoji, sin anuncios ni telemetría.
 
             Cómo probarlo en el coche:
             1. Cierra Car Scanner con "Forzar detención"; el adaptador atiende una sola conexión.
-            2. Instala la v0.3.5 encima de la v0.3.4. En Configuración deja Auto o elige BLE.
-            3. Entra en 9. ECU/VIN y pulsa "Escanear con Bluetooth" para capturar los sensores reales y el estado de 0105.
-            4. Vuelve a 3. Todos los sensores y compara con Car Scanner. Los PID que tu ECU no declare seguirán diciendo "sin dato en esta ECU".
-            5. En 12. Emisiones verás los MID/TID de Mode 06 con valor/mín/máx. En 8. Configuración puedes activar la demo fuera de rango para comprobar colores, vibración y voz sin arrancar el coche.
+            2. Instala la v0.3.6 encima de la v0.3.5. En Configuración deja Auto o elige BLE.
+            3. Entra en "Ver códigos de error o falla" y pulsa "Escanear con Bluetooth". Busca P0171 con su descripción y estado.
+            4. Toca "Ver causas de P0171", marca la causa confirmada y guarda la solución; comprueba el historial y la bitácora.
+            5. En "ECU/VIN" revisa las ECU que respondieron y el estado de la TCM. En "Inyectores" usa el asistente manual y registra la prueba.
+            6. En "Datos en vivo" toca "Comparar con Car Scanner", escribe los valores vistos allí y comprueba el aviso dentro/fuera de parámetro.
 
-            Instalar sobre v0.1, v0.2, v0.2.1, v0.2.2, v0.2.3, v0.2.4, v0.3.0, v0.3.1, v0.3.2, v0.3.3 o v0.3.4: conserva la firma, se actualiza como una app normal.
-          files: app/build/outputs/apk/release/SilviaOBD2-0.3.5.apk
+            Instalar sobre v0.1 a v0.3.5: conserva la firma, se actualiza como una app normal.
+          files: app/build/outputs/apk/release/SilviaOBD2-0.3.6.apk

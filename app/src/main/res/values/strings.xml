@@ -261,4 +261,53 @@ Asistente manual: seguir orden de encendido del fabricante.</string>
     <string name="mode06_fuera">fuera de rango</string>
     <string name="mode06_dentro">dentro de rango</string>
     <string name="note_mode06">Cada MID es un monitor (encendido, combustible, componentes, catalizador, O2). Valor, mínimo y máximo los da la ECU; no es un test oficial de emisiones ni una medición de gas.</string>
+    <string name="btn_comparar">Comparar con Car Scanner</string>
+    <string name="cmp_titulo">Comparar con Car Scanner (referencia manual)</string>
+    <string name="cmp_hint">valor de referencia</string>
+    <string name="cmp_borrar">Quitar referencias</string>
+    <string name="cmp_nota">El adaptador atiende una conexión a la vez: Silvia no lee Car Scanner en directo. Escribe aquí los valores que veas allí para compararlos.</string>
+    <string name="cmp_sin_ref">Sin referencia: toca «Comparar con Car Scanner»</string>
+    <string name="cmp_sin_valor">sin valor comparable</string>
+    <string name="cmp_fila">Ref %1$s · Δ %2$s · %3$s</string>
+    <string name="cmp_estado_dentro">dentro</string>
+    <string name="cmp_estado_fuera">fuera</string>
+    <string name="cmp_dentro">Comparación: %1$d dentro de parámetro</string>
+    <string name="cmp_fuera">Comparación: %1$d de %2$d fuera de parámetro</string>
+    <string name="dtc_titulo">Códigos detectados</string>
+    <string name="dtc_sin_datos">Sin DTC en memoria (Mode 03/07). Si Car Scanner muestra otro código, puede estar en otro modo o ECU: revisa «Ver ECU detectadas».</string>
+    <string name="btn_ver_tecnico_code">Ver causas de %1$s</string>
+    <string name="btn_ver_ecu">Ver ECU detectadas</string>
+    <string name="label_cvt_ecu">ECU de la caja CVT (TCM)</string>
+    <string name="label_ecus_detectadas">ECU que respondieron: %1$s</string>
+    <string name="cvt_estado">TCM: %1$s</string>
+    <string name="cvt_ecu_si">responde en OBD estándar</string>
+    <string name="cvt_ecu_no">sin dato en esta ECU</string>
+    <string name="note_cvt">Verificación solo con OBD estándar. ATF, presión y adaptaciones del JATCO JF011E/RE0F10A requieren PID propietario: Silvia no los inventa ni los modifica.</string>
+    <string name="tech_sin_codigo">No hay código seleccionado. Escanea y toca «Ver causas» en un DTC.</string>
+    <string name="tech_causas_titulo">Causas posibles (toca para marcar)</string>
+    <string name="tech_marcar_ayuda">Marca la causa que confirme tu prueba. Al guardar, queda en bitácora y en el historial de soluciones.</string>
+    <string name="btn_sol_resuelto">Guardar como solución (resuelto)</string>
+    <string name="btn_sol_pendiente">Guardar como pendiente</string>
+    <string name="log_solucion_action">Solución registrada</string>
+    <string name="sol_resuelto">resuelto</string>
+    <string name="sol_pendiente">pendiente</string>
+    <string name="btn_historial_soluciones">Ver historial de soluciones</string>
+    <string name="sol_sin_historial">Sin soluciones registradas todavía</string>
+    <string name="iny_steps_title">Asistente manual (toca: ○ sin marcar → ✓ OK → ✗ revisar)</string>
+    <string name="btn_registrar_iny">Registrar prueba de inyectores</string>
+    <string name="log_iny_action">Prueba de inyectores</string>
+    <string name="iny_registrado">Prueba de inyectores registrada en bitácora</string>
+    <string name="note_iny_check">Guía con lámpara de fase/noid y multímetro. El ELM327 no puede cortar inyectores ni medir su corriente.</string>
+    <string-array name="iny_pasos">
+        <item>Confirmar DTC y guardar freeze frame</item>
+        <item>Revisar bujías y bobinas (chispa en los 4 cilindros)</item>
+        <item>Medir resistencia del inyector con multímetro (comparar los 4)</item>
+        <item>Lámpara noid en cada conector: comprobar pulso al arrancar</item>
+        <item>Comprobar 12 V y masa en el conector del inyector</item>
+        <item>Revisar presión de combustible, filtro y trims (Mode 01)</item>
+        <item>Buscar fugas de vacío y revisar MAF si hay P0171</item>
+        <item>Verificar compresión y encendido antes de culpar al inyector</item>
+        <item>No desconectar inyectores con motor caliente ni mucho tiempo</item>
+        <item>No borrar el DTC hasta corregir la causa</item>
+    </string-array>
 </resources>
