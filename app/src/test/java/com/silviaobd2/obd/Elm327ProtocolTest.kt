@@ -27,10 +27,11 @@ class Elm327ProtocolTest {
         val p = Elm327Protocol(SimulatedTransport(canFrames = true))
         p.initialize()
         val todos = p.readAllDtc()
-        assertEquals(listOf("P0301", "P0171", "P0455"), todos.map { it.code })
+        assertEquals(listOf("P0301", "P0171", "P0455", "P0420"), todos.map { it.code })
         assertEquals(DtcStatus.AMBOS, todos.first { it.code == "P0171" }.status)
         assertEquals(DtcStatus.CONFIRMADO, todos.first { it.code == "P0301" }.status)
-        assertEquals(listOf("P0420"), p.readPendingDtc().map { it.code })
+        assertEquals(DtcStatus.PENDIENTE, todos.first { it.code == "P0420" }.status)
+        assertEquals(listOf("P0171", "P0420"), p.readPendingDtc().map { it.code })
     }
 
     @Test

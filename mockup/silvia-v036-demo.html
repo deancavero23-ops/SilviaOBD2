@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Silvia OBD2 v0.3.6 · demo interactiva</title>
+  <style>
+    :root {
+      --fondo: #0B0B0C;
+      --panel: #141518;
+      --verde: #39FF14;
+      --amarillo: #FFD400;
+      --rojo: #FF2D2D;
+      --gris: #9AA0A6;
+      --blanco: #FFFFFF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--fondo);
+      color: var(--blanco);
+      font-family: system-ui, -apple-system, "Segue UI", Roboto, sans-serif;
+      padding: 18px 12px 48px;
+    }
+    .movil { max-width: 520px; margin: 0 auto; }
+    header { border-bottom: 2px solid var(--verde); padding-bottom: 12px; margin-bottom: 14px; }
+    h1 { color: var(--verde); font-size: 26px; margin: 0; }
+    .sub { color: var(--gris); font-size: 13px; margin-top: 4px; }
+    .aviso {
+      background: var(--panel);
+      border: 1px solid var(--amarillo);
+      color: var(--amarillo);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin: 12px 0;
+    }
+    nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    button {
+      font: inherit;
+      font-weight: 700;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: var(--panel);
+      color: var(--blanco);
+      cursor: pointer;
+    }
+    button.activa { background: var(--verde); color: var(--fondo); }
+    button.verde { background: var(--verde); color: var(--fondo); }
+    button.amarillo { background: var(--amarillo); color: var(--fondo); }
+    button.rojo { background: var(--rojo); color: var(--blanco); }
+    button.gris { background: var(--gris); color: var(--fondo); }
+    section { display: none; }
+    section.visible { display: block; }
+    .card {
+      background: var(--panel);
+      border: 1px solid #2a2c31;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    h2 { color: var(--verde); font-size: 17px; margin: 0 0 10px; }
+    h3 { color: var(--blanco); font-size: 14px; margin: 14px 0 6px; }
+    p, li { font-size: 13px; line-height: 1.5; }
+    .nota { color: var(--gris); font-size: 12px; }
+    .fila {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #2a2c31;
+      padding: 8px 0;
+      font-size: 13px;
+    }
+    .fila:last-child { border-bottom: 0; }
+    .mono { font-family: ui-monospace, Consolas, monospace; }
+    .ok { color: var(--verde); }
+    .warn { color: var(--amarillo); }
+    .crit { color: var(--rojo); }
+    .sin { color: var(--gris); }
+    .cilindros { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .cil {
+      background: var(--fondo);
+      border: 1px solid #2a2c31;
+      border-left: 5px solid var(--verde);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .cil.warn { border-left-color: var(--amarillo); }
+    .cil.crit { border-left-color: var(--rojo); }
+    .cil.sin { border-left-color: var(--gris); }
+    .num { font-size: 22px; font-weight: 800; }
+    label { display: block; font-size: 12px; color: var(--gris); margin: 8px 0 2px; }
+    input[type=text], input[type=number] {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 10px;
+      border: 1px solid #2a2c31;
+      background: var(--fondo);
+      color: var(--blanco);
+      padding: 8px 10px;
+      font: inherit;
+    }
+    input[readonly] { color: var(--amarillo); }
+    .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chk { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; font-size: 13px; }
+    .chk input { min-height: 20px; width: 20px; }
+    .historial { white-space: pre-wrap; font-size: 12px; color: var(--gris); }
+    .etiqueta { font-size: 11px; color: var(--gris); text-transform: uppercase; letter-spacing: .06em; }
+  </style>
+</head>
+<body>
+<div class="movil">
+  <header>
+    <h1>Silvia OBD2 · v0.3.6</h1>
+    <div class="sub">Diagnóstico OBD2 universal · no afiliado a Nissan</div>
+  </header>
+
+  <div class="aviso"><strong>DEMO INTERACTIVA.</strong> Todos los números son simulados para que veas la interfaz. No es una lectura del coche ni sustituye la APK firmada.</div>
+
+  <nav>
+    <button class="activa" data-tab="cilindros">Cilindros</button>
+    <button data-tab="envivo">En vivo</button>
+    <button data-tab="tecnico">Códigos</button>
+    <button data-tab="km">Kilometraje</button>
+    <button data-tab="ecu">ECU CVT</button>
+  </nav>
+
+  <section id="cilindros" class="visible">
+    <div class="card">
+      <h2>Cilindros en vivo · Mode 06</h2>
+      <p class="nota">Origen real en la app: MID 01 / TID 01-04, contadores de fallo de encendido. Aquí están simulados.</p>
+      <div class="cilindros" id="listaCilindros"></div>
+      <div class="acciones">
+        <button class="amarillo" onclick="leerCilindros()">Leer cilindros (Mode 06)</button>
+        <button class="gris" onclick="alternarSinDato()">Simular ECU sin TID</button>
+      </div>
+      <p class="nota" id="estadoCilindros">Pulsa «Leer cilindros» para ver la primera lectura.</p>
+      <p class="nota"><strong>Importante:</strong> OBD2 estándar no da mezcla rica/pobre por cilindro. STFT y LTFT son por banco. Silvia no inventa «cilindro 1 rico, 2 pobre»; si no hay TID, muestra «sin dato en esta ECU».</p>
+    </div>
+  </section>
+
+  <section id="envivo">
+    <div class="card">
+      <h2>Datos en vivo + comparación</h2>
+      <p class="nota">El adaptador atiende una conexión a la vez. Escribe a mano los valores que ves en Car Scanner; Silvia nunca dice que los leyó en directo.</p>
+      <div id="tablaComparacion"></div>
+      <div class="acciones"><button class="verde" onclick="comparar()">Comparar con Car Scanner</button></div>
+      <p id="resumenCmp" class="warn">Toca «Comparar» para calcular dentro/fuera de parámetro.</p>
+    </div>
+  </section>
+
+  <section id="tecnico">
+    <div class="card">
+      <h2>Códigos detectados</h2>
+      <div class="fila"><span class="mono crit">P0171 · Mezcla pobre B1</span><span class="crit">CONFIRMADO</span></div>
+      <div class="fila"><span class="mono warn">P0420 · Eficiencia catalizador</span><span class="warn">PENDIENTE</span></div>
+      <div class="acciones"><button class="amarillo" onclick="abrirCausas()">Ver causas de P0171</button></div>
+    </div>
+    <div class="card" id="causasCard" style="display:none">
+      <h2>Modo técnico · P0171</h2>
+      <p class="nota">Marca la causa que confirme tu prueba. Al guardar queda en bitácora e historial; no borra el DTC ni escribe en la ECU.</p>
+      <div id="listaCausas"></div>
+      <div class="acciones">
+        <button class="verde" onclick="guardarSolucion(true)">Guardar como resuelto</button>
+        <button class="amarillo" onclick="guardarSolucion(false)">Guardar como pendiente</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Historial de soluciones</h2>
+      <div class="historial" id="historial">Sin soluciones registradas todavía</div>
+    </div>
+  </section>
+
+  <section id="km">
+    <div class="card">
+      <h2>Cotejo de kilometraje</h2>
+      <label>Odómetro según ECU (PID 01 A6)</label>
+      <input id="obdKm" type="text" value="sin dato en esta ECU" readonly>
+      <div class="acciones"><button class="amarillo" onclick="leerOdometro()">Leer odómetro OBD</button></div>
+      <label>Distancia desde borrado de DTC (PID 31)</label>
+      <input id="desdeBorrado" type="text" value="sin dato en esta ECU" readonly>
+      <p class="nota">El PID 31 ayuda a fechar el evento. Un borrado reciente o una ECU sustituida cambia la referencia: no prueba adulteración por sí solo.</p>
+      <label>Kilómetro que marca tu tablero (MANUAL)</label>
+      <input id="tableroKm" type="text" value="71996" inputmode="numeric">
+      <div class="acciones">
+        <button class="verde" onclick="verificarKm()">Verificar kilometraje</button>
+        <button class="gris" onclick="probarDiferencia()">Probar con 68.500 km</button>
+      </div>
+      <p id="resultadoKm" class="sin">Sin verificar: lee el OBD y escribe el km del tablero.</p>
+      <p class="nota">Cotejo orientativo, no forense: una ECU puede haberse cambiado o reprogramado. Si difieren, Silvia dice «revisar posible manipulación o fuentes distintas», nunca afirma adulteración. No modifica el odómetro.</p>
+    </div>
+  </section>
+
+  <section id="ecu">
+    <div class="card">
+      <h2>ECU detectadas (ATH1)</h2>
+      <div class="fila"><span class="mono">7E8</span><span>ECU motor / PCM</span></div>
+      <div class="fila"><span class="mono">7E9</span><span class="ok">TCM / caja · responde en OBD</span></div>
+      <h3>Caja CVT JATCO JF011E / RE0F10A</h3>
+      <div class="fila"><span>ATF, presión y adaptaciones</span><span class="sin">sin dato en esta ECU</span></div>
+      <p class="nota">Requieren PID propietario/UDS. Silvia no los inventa, no hace reset de TCM y solo lee OBD estándar.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+  const PAL = { verde: '#39FF14', amarillo: '#FFD400', rojo: '#FF2D2D', gris: '#9AA0A6' };
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.remove('activa'));
+    document.querySelectorAll('section').forEach(x => x.classList.remove('visible'));
+    b.classList.add('activa');
+    document.getElementById(b.dataset.tab).classList.add('visible');
+  }));
+
+  // ---------- Cilindros ----------
+  let contadores = {1: 42, 2: 0, 3: 7, 4: 0};
+  let anteriores = null;
+  let sinTid = false;
+  let lectura = 0;
+  const subidas = [2, 0, 1, 2, 0, 3];
+
+  function estadoCil(c, delta) {
+    if (sinTid) return 'sin';
+    if (c > 10 && [3].includes(arguments[2])) return 'crit';
+    if (c > 0 || delta > 0) return 'warn';
+    return 'ok';
+  }
+
+  function pintarCilindros(antesMap = anteriores) {
+    const root = document.getElementById('listaCilindros');
+    root.innerHTML = '';
+    for (let i = 1; i <= 4; i++) {
+      const valor = sinTid ? null : contadores[i];
+      const antes = antesMap ? antesMap[i] : null;
+      const delta = valor !== null && antes !== null ? Math.max(0, valor - antes) : 0;
+      const cls = valor === null ? 'sin' : (i === 3 && valor > 10 ? 'crit' : (valor > 0 || delta > 0 ? 'warn' : 'ok'));
+      const el = document.createElement('div');
+      el.className = 'cil ' + cls;
+      el.innerHTML = '<div class="etiqueta">Cilindro ' + i + '</div>' +
+        '<div class="num">' + (valor === null ? '—' : valor) + '</div>' +
+        '<div class="' + cls + '">' + (valor === null ? 'sin dato en esta ECU' :
+          ((delta > 0 ? '+' + delta + ' desde lectura anterior' : 'sin subida') +
+           ' · ' + (i === 3 && valor > 10 ? 'crítico' :
+             (valor > 0 || delta > 0 ? 'revisar' : 'correcto')))) + '</div>';
+      root.appendChild(el);
+    }
+  }
+
+  function leerCilindros() {
+    const antesLectura = anteriores ? {...anteriores} : null;
+    if (anteriores) {
+      contadores[1] += 0;
+      contadores[3] += subidas[lectura % subidas.length];
+      lectura++;
+    }
+    pintarCilindros(antesLectura);
+    anteriores = {...contadores};
+    document.getElementById('estadoCilindros').textContent = lectura === 0 && !sinTid
+      ? 'Lectura base capturada. Repite para ver incrementos intermitentes.'
+      : (sinTid ? 'ECU sin TID: la app muestra «sin dato en esta ECU», nunca cero fallos.' : 'Lectura ' + (lectura + 1) + ' de datos simulados.');
+  }
+
+  function alternarSinDato() {
+    sinTid = !sinTid;
+    pintarCilindros();
+    document.getElementById('estadoCilindros').textContent = sinTid
+      ? 'ECU sin TID: la app muestra «sin dato en esta ECU», nunca cero fallos.'
+      : 'Volvieron los contadores simulados.';
+  }
+  pintarCilindros();
+
+  // ---------- Comparación en vivo ----------
+  const metricas = [
+    {id: 'rpm', label: 'RPM', silvia: 2140, ref: 2145, tol: 100},
+    {id: 'coolant', label: 'Refrigerante (0105)', silvia: 88, ref: 89, tol: 3},
+    {id: 'voltage', label: 'ECU', silvia: 14.1, ref: 13.9, tol: 0.3},
+    {id: 'stft', label: 'STFT B1', silvia: 3.1, ref: 7.5, tol: 2},
+    {id: 'ltft', label: 'LTFT B1', silvia: 4.7, ref: 4.6, tol: 2},
+    {id: 'maf', label: 'MAF', silvia: 6.8, ref: 6.9, tol: 0.4}
+  ];
+  function pintarTabla() {
+    document.getElementById('tablaComparacion').innerHTML = metricas.map(m =>
+      '<div class="fila"><span>' + m.label + '</span>' +
+      '<span class="mono">Silvia ' + m.silvia + ' · Ref ' + m.ref + '</span></div>'
+    ).join('');
+  }
+  function comparar() {
+    let fuera = 0;
+    const detalle = metricas.map(m => {
+      const d = m.silvia - m.ref;
+      const dentro = Math.abs(d) <= m.tol;
+      if (!dentro) fuera++;
+      const signo = d >= 0 ? '+' : '';
+      return '<div class="fila"><span>' + m.label + '</span><span class="mono ' +
+        (dentro ? 'ok' : 'warn') + '">Δ ' + signo + d.toFixed(1) + ' · ' +
+        (dentro ? 'dentro' : 'fuera') + '</span></div>';
+    }).join('');
+    document.getElementById('tablaComparacion').innerHTML = detalle;
+    const r = document.getElementById('resumenCmp');
+    r.textContent = fuera === 0 ? 'Comparación: 6 dentro de parámetro'
+      : 'Comparación: ' + fuera + ' de 6 fuera de parámetro';
+    r.className = fuera === 0 ? 'ok' : 'warn';
+  }
+  pintarTabla();
+
+  // ---------- Códigos y modo técnico ----------
+  const causas = [
+    'Fuga de vacío / manguera suelta',
+    'MAF sucio o mal conectado',
+    'Presión de combustible baja (bomba o filtro)',
+    'Inyector obstruido o con pulso irregular',
+    'Sensor O2 B1S1 con lectura lenta',
+    'Fuga de escape antes del sensor O2'
+  ];
+  function abrirCausas() {
+    document.getElementById('causasCard').style.display = 'block';
+    document.getElementById('listaCausas').innerHTML = causas.map((c, i) =>
+      '<div class="chk"><input type="checkbox" id="c' + i + '"><label for="c' + i + '">' + (i + 1) + '. ' + c + '</label></div>'
+    ).join('');
+  }
+  function guardarSolucion(resuelto) {
+    const marcadas = causas.filter((_, i) => document.getElementById('c' + i)?.checked);
+    const linea = new Date().toLocaleString('es-ES') + ' · P0171 · ' +
+      (marcadas.join(' + ') || '—') + ' → ' + (resuelto ? 'resuelto' : 'pendiente');
+    const h = document.getElementById('historial');
+    h.textContent = h.textContent === 'Sin soluciones registradas todavía' ? linea : h.textContent + '\n' + linea;
+    h.className = 'historial ok';
+    alert('Guardado en bitácora e historial. El DTC no se ha borrado.');
+  }
+
+  // ---------- Kilometraje ----------
+  function leerOdometro() {
+    document.getElementById('obdKm').value = '71.996 km · ECU (simulado)';
+    document.getElementById('desdeBorrado').value = '1.000 km · ECU (simulado)';
+  }
+  function verificarKm() {
+    const txtObd = document.getElementById('obdKm').value;
+    const txtTab = document.getElementById('tableroKm').value;
+    const num = s => Number(String(s).replace(/[^\d,-]/g, '').replace('.', '').replace(',', '.'));
+    const obd = num(txtObd), tab = num(txtTab);
+    const r = document.getElementById('resultadoKm');
+    if (!obd || !tab) {
+      r.textContent = 'Falta dato: lee el OBD y escribe el km del tablero.';
+      r.className = 'sin';
+      return;
+    }
+    const d = Math.abs(obd - tab);
+    if (d <= 50) {
+      r.textContent = 'OBD ' + obd + ' km · tablero ' + tab + ' km · Δ ' + d + ' km · coincide dentro de 50 km';
+      r.className = 'ok';
+    } else {
+      r.textContent = 'OBD ' + obd + ' km · tablero ' + tab + ' km · Δ ' + d + ' km · difiere: revisar posible manipulación o fuentes distintas';
+      r.className = 'crit';
+    }
+  }
+  function probarDiferencia() {
+    document.getElementById('tableroKm').value = '68500';
+    verificarKm();
+  }
+</script>
+</body>
+</html>

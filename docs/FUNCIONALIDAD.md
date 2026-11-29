@@ -21,7 +21,7 @@ Equivalencia funcional con Car Scanner ELM OBD2, **reimplementada con código y 
 
 | Función | Silvia OBD2 |
 |---|---|
-| Leer códigos | ✅ **Leer códigos** → modo `03`, lista con descripción local |
+| Leer códigos | ✅ **Leer códigos** → modo `03` + `07`, lista con descripción local y estado CONFIRMADO / PENDIENTE / AMBOS |
 | Borrar códigos | ✅ **Borrar códigos** → modo `04`, **confirmación obligatoria** y registro en bitácora |
 | Base de datos de descripciones | ✅ Base local `P0xxx`, `P1xxx`, `Bxxxx`, `Cxxxx`, `Uxxxx` |
 | Freeze frame | ✅ **Foto del fallo** → modo `02` |
@@ -31,15 +31,21 @@ Equivalencia funcional con Car Scanner ELM OBD2, **reimplementada con código y 
 
 **Botones:** `Leer códigos`, `Borrar códigos`, `Ver foto del fallo`, `Autotests`, `Preparación emisiones`, `Compartir informe`.
 
-**Implementación actual:** `app/src/main/java/com/silviaobd2/obd/Elm327Protocol.kt` ya decodifica Mode `03` (DTC con catálogo local), `02` (freeze frame), `06` (contadores por cilindro), `09` (VIN) y `04` (borrado). `SimulatedTransport` alimenta la demo y las pruebas; `BluetoothElm327Transport` es el puente Bluetooth SPP real, pendiente de validar con el adaptador **ELM327 Bluetooth (BLT)** del usuario. El borrado va siempre precedido del diálogo de confirmación (`AlertDialog`) y queda registrado en bitácora.
+**Implementación actual:** `app/src/main/java/com/silviaobd2/obd/Elm327Protocol.kt` decodifica Mode `03` (DTC confirmados) y `07` (pendientes) con catálogo local, `02` (freeze frame), `06` (contadores por cilindro), `09` (VIN) y `04` (borrado). Desde v0.3.6 el parser acepta respuestas reales con cabecera CAN (`7E8 06 43 …`, `18DA…`) y varios frame ISO-TP; antes solo aceptaba líneas que empezaban por `43`, por lo que un P0171 visible en Car Scanner podía no aparecer. `readEcuHeaders()` usa `ATH1/ATH0` para listar las ECU que responden; si el clon ignora el comando, no se inventa dirección. `SimulatedTransport(canFrames = true)` reproduce el formato del adaptador real en pruebas. El borrado va siempre precedido del diálogo de confirmación (`AlertDialog`) y queda registrado en bitácora.
 
-**Bitácora (`Bitacora.kt`):** entradas con fecha, acción, códigos y resultado; se guarda en `SharedPreferences` y se consulta desde el botón «📒 Ver bitácora». Cubre el borrado de DTC (incluido el resultado `OK` / `SIN CONFIRMACIÓN` / error). `SafetyFeaturesTest` verifica registro, serialización y mensaje de bitácora vacía.
+Cada DTC muestra un botón «Ver causas de <código>» que abre el modo técnico con causas posibles tiqueables. Al guardar como «resuelto» o «pendiente», `HistorialSoluciones.kt` conserva código, causas, resultado y fecha en `SharedPreferences`; el historial se consulta por código o completo y también deja entrada en bitácora. Nada de esto escribe en la ECU.
+
+**Bitácora (`Bitacora.kt`):** entradas con fecha, acción, códigos y resultado; se guarda en `SharedPreferences` y se consulta desde el botón «📒 Ver bitácora». Cubre el borrado de DTC (incluido el resultado `OK` / `SIN CONFIRMACIÓN` / error), las pruebas de inyectores registradas y las soluciones guardadas. `SafetyFeaturesTest` verifica registro, serialización y mensaje de bitácora vacía.
 
 **Voz y vibración (`VoiceAlerts.kt`, `VoiceText.kt`):** selecciona la voz `Lia` (o cualquier voz italiana) del TTS del dispositivo; si no está, usa el idioma del sistema. Anuncia solo cuando cambia el nivel de aviso. `VoiceText.limpiar()` sustituye `⛔/⚠/✔` por palabras, convierte `°` en «grados» y **descarta emoji e iconos** antes de hablar. La vibración es distinta para crítico y preventivo; en verde no vibra.
 
 **Datos en vivo (Mode 01):** `Mode01Reader.kt` consulta **un PID por orden** (compatible con BLE y clones). Sin scan previo usa el conjunto básico `04, 05, 06, 07, 0C, 0D, 11, 2F, 42, 10, 14, 5E`; tras escanear usa los PID declarados por la ECU en `0100/0120/0140/0160` y añade escalas reales para presión de riel (`0A`), MAP (`0B`), avance (`0E`), aire (`0F`/`46`), catalizador (`3C`‑`3F`), lambda (`44`), mariposa relativa (`45`), trims B2 (`08`/`09`), tiempo (`1F`) y distancia (`31`). Cada métrica se etiqueta con origen **OBD / CALC / GPS**; la potencia estimada (`MAF × 0,84`, rendimiento 28 % ajustable) es `CALC`, la altitud es `GPS`. Sin respuesta → `sin dato en esta ECU`. `Umbrales` clasifica verde/amarillo/rojo/gris; si faltan datos el resumen dice «Sin datos suficientes para evaluar todos los parámetros» en vez de «todo correcto». La frecuencia se cambia en la app entre **1 y 5 Hz**.
 
+**Comparación con Car Scanner (v0.3.6):** `Referencias.kt` guarda valores escritos a mano y `ComparadorReferencia` calcula delta y tolerancia por métrica (2 % para trims, 0,05 V para O2, 0,3 V para voltaje, 3 °C para temperaturas, 5 % para el resto). El adaptador atiende una conexión a la vez: Silvia **no lee Car Scanner en directo**, por eso la referencia se introduce manualmente desde el botón «Comparar con Car Scanner» y se etiqueta como tal. Cada fila en vivo muestra `Ref · Δ · dentro/fuera`; el tablero resume cuántas métricas están fuera y el color pasa a ámbar/rojo. Si Silvia ya marca una métrica en amarillo/rojo por su umbral, se considera fuera aunque la diferencia con la referencia sea pequeña; si el valor no es numérico se muestra «sin valor comparable», nunca un invento.
+
 **Pruebas de emisiones (Mode 06):** `Elm327Protocol.readMode06()` une frame ISO‑TP y lee grupos de 5 bytes (MID, TID, valor, mínimo y máximo). La pantalla Emisiones agrupa por monitor y marca «fuera de rango» cuando el valor excede el máximo o baja del mínimo que reporta la propia ECU. No es un test oficial de emisiones ni una medición de gases.
+
+**Cilindros en vivo (v0.3.6):** `Cilindros.kt` interpreta solo MID `01` / TID `01`‑`04` de Mode 06 como contadores reales de fallo de encendido por cilindro. Muestra el valor absoluto, el incremento desde la lectura anterior (para detectar fallos intermitentes) y un nivel verde/ámbar/rojo. Si la ECU no expone esos TID, muestra «sin dato en esta ECU» y **nunca los resume como cero fallos**. OBD2 estándar no ofrece mezcla rica/pobre por cilindro: STFT/LTFT son por banco; Silvia lo dice en pantalla en vez de inventar un valor por inyector.
 
 **Demo de alertas:** sin adaptador, Configuración permite activar «Demo fuera de rango». `SimulatedTransport(extremo = true)` simula 6800 rpm, 150 °C de refrigerante, 10,8 V, LTFT +25 %, aceite 145 °C y catalizador 950 °C: las filas se ponen rojas/ámbar, el estado pasa a FALLO CRÍTICO, vibra el teléfono y la voz lee el aviso sin emoji. Sigue siendo dato simulado, nunca se presenta como real.
 
@@ -125,7 +131,7 @@ Si un PID no existe en tu ECU, la app muestra **«sin dato en esta ECU»** en ve
 | **Leer y borrar código** | Ya está en el apartado 2, con confirmación y bitácora |
 | **Voltaje de batería** | **Batería**: apagado / encendido / estimación con carga, más **SoC y corriente estimados** |
 | **Lectura de eléctricos** | Perfil **EV** con datos de tracción leídos por CAN; sin intervención en alta tensión |
-| **Kilometraje real** | **Km**: comparar lecturas de ECU; solo marcar **revisar** si difieren. Nunca modificar |
+| **Kilometraje real** | **Km**: lee el PID `01 A6` de la ECU y el PID `31` (distancia desde borrado de DTC), y coteja A6 con el km del tablero que escribe el usuario (tolerancia 50 km), con aviso «revisar posible manipulación o fuentes distintas» y registro en bitácora. Es orientativo, no forense; nunca modifica el odómetro |
 | **Reset de service y CVT** | **Service**: aceite, filtro e indicador CVT; copia de valores y confirmación |
 | **Modo técnico** | Código → causa probable → pasos → esquema genérico → recomendaciones finales |
 | **Informe para el mecánico** | **PDF** con códigos, foto del fallo, voltaje, km, capturas y pasos probados |
@@ -153,8 +159,8 @@ Un ELM327 **no puede cortar inyectores uno por uno por OBD2**. Eso es una prueba
 
 Lo que sí implemento es un **Asistente de prueba de inyectores**:
 
-1. **Prueba general (sin desconectar nada):** trims de combustible, O2 B1S1/B1S2, MAF, misfire counters por cilindro (Modo 06), RPM y temperatura. Marca `correcto / revisar / urgente`.
-2. **Prueba uno por uno (asistida, manual):** la app guía el procedimiento —motor caliente, desconectar un conector de inyector a la vez, observar caída de RPM y cambio de trim, volver a conectar, anotar resultado por cilindro (1‑4)— y guarda una tabla. **No emite la orden electrónicamente.**
+1. **Prueba general (sin desconectar nada):** trims de combustible, O2 B1S1/B1S2, MAF, misfire counters por cilindro (Modo 06), RPM y temperatura. Desde v0.3.6 el botón «Leer cilindros (Mode 06)» actualiza los contadores en directo y muestra el delta desde la lectura anterior. Marca `correcto / revisar / urgente`. La mezcla rica/pobre por cilindro no está en OBD2 estándar: se reporta como sin dato en vez de inventarla.
+2. **Prueba uno por uno (asistida, manual):** desde v0.3.6 la pantalla Inyectores trae una lista de 10 pasos que se marcan ○ (sin marcar) → ✓ (OK) → ✗ (revisar): confirmar DTC y freeze frame, bujías/bobinas, resistencia del inyector con multímetro, lámpara noid, 12 V y masa, presión/filtro/trims, fugas de vacío y MAF si hay P0171, compresión y encendido, precauciones y no borrar antes de reparar. «Registrar prueba de inyectores» guarda el resultado y los DTC P03xx/P017x en bitácora. **No emite la orden electrónicamente** ni mide corriente: el ELM327 no puede cortar inyectores.
 3. **Recomendaciones finales:** comparar los cuatro cilindros, repetir con motor frío, borrar códigos solo al terminar y verificar readiness.
 
 Advertencia: desconectar inyectores con el motor en marcha genera fallos de encendido y combustible sin quemar; hacerlo en zona ventilada, sin chispas y solo brevemente.
@@ -174,14 +180,14 @@ Equivalencia con las 12 pantallas de Car Scanner más las añadidas:
 6. **Monitores no continuos** — Mode `$06`, contadores por cilindro y catalizador/EVAP.
 7. **Mis carros** — varios vehículos con marca, modelo, año, motor y caja; selección de perfil.
 8. **Configuración** — adaptador, segundo plano, velocidad, idioma, voces y modo avanzado.
-9. **Estadísticas e identificadores ECU** — VIN y unidades detectadas; sin intervenir airbags.
+9. **Estadísticas e identificadores ECU** — VIN, sensores declarados, direcciones OBD que respondieron (`ATH1`, p. ej. `7E8` motor y `7E9` TCM) y estado de la ECU de la caja CVT. ATF/presión/adaptaciones del JATCO JF011E requieren PID propietario: «sin dato en esta ECU». Sin intervenir airbags.
 10. **Grabación de datos** — grabar, ver, exportar CSV/BRC e importar BRC.
 11. **Medición de aceleración** — 0-60 / 0-100 con datos de velocidad de la ECU.
 12. **Prueba de emisiones** — readiness y monitores; comprobación previa, no ITV oficial.
 13. **Kilometraje** — comparación entre ECU; solo lectura.
 14. **Prueba de inyectores** — general + asistente manual uno por uno.
 15. **Service CVT y codificación** — reset con confirmación y bitácora.
-16. **Modo técnico** — causa, pasos, esquema genérico y recomendaciones finales.
+16. **Modo técnico** — causas posibles por DTC que se tiquean una a una, pasos, esquema genérico, recomendaciones y guardado de solución resuelto/pendiente con historial persistente por código.
 17. **Informe PDF y bitácora** — para entregar al mecánico.
 
 Vista previa navegable en `mockup/index-v11.html` (actualización automática incluida), con el logo definitivo aportado por el usuario (`assets/premium/logo-usuario-icono.png`). Simulación de mecánico en `mockup/simulacion-mecanico.html`.

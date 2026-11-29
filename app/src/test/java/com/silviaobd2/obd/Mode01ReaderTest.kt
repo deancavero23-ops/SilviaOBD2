@@ -65,8 +65,10 @@ class Mode01ReaderTest {
         assertTrue(transporte.comandos.all { it.length == 4 })
         assertTrue(transporte.comandos.contains("010C"))
         assertTrue(transporte.comandos.contains("015C"))
+        assertTrue(transporte.comandos.contains("0131"))
         assertTrue(transporte.comandos.contains("01A6"))
         assertEquals("86 °C", valor(snap, "aceite"))
+        assertEquals("1.000 km", valor(snap, "distanciaBorrado"))
         assertEquals("71996,0 km", valor(snap, "odometro"))
     }
 

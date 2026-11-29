@@ -298,6 +298,26 @@ Asistente manual: seguir orden de encendido del fabricante.</string>
     <string name="log_iny_action">Prueba de inyectores</string>
     <string name="iny_registrado">Prueba de inyectores registrada en bitácora</string>
     <string name="note_iny_check">Guía con lámpara de fase/noid y multímetro. El ELM327 no puede cortar inyectores ni medir su corriente.</string>
+    <string name="btn_leer_cilindros">Leer cilindros (Mode 06)</string>
+    <string name="cil_titulo">Cilindros en vivo · fallos de encendido (OBD real)</string>
+    <string name="cil_sin_lectura">Sin lectura de cilindros. Toca «Leer cilindros (Mode 06)».</string>
+    <string name="cil_leido">Lectura de cilindros: %1$s</string>
+    <string name="cil_real">datos reales de la ECU</string>
+    <string name="cil_demo">modo demostración (no real)</string>
+    <string name="cil_nota">OBD2 estándar entrega contadores de fallo por cilindro, no mezcla rica/pobre por cilindro: STFT/LTFT son por banco. «+N desde la lectura anterior» detecta fallos intermitentes. Silvia no inventa valores ni corta inyectores.</string>
+    <string name="btn_leer_odometro">Leer odómetro OBD</string>
+    <string name="km_leyendo">Leyendo odómetro OBD…</string>
+    <string name="btn_verificar_km">Verificar kilometraje</string>
+    <string name="km_sin_verificar">Sin verificar: lee el OBD y escribe el km del tablero.</string>
+    <string name="km_nota_verificacion">Cotejo orientativo: el PID A6 es la distancia que informa la ECU, no una prueba forense. El km del tablero se introduce a mano y Silvia nunca lo modifica. Si difieren, revisa historial de mantenimiento, facturas e informe del fabricante.</string>
+    <string name="label_distancia_borrado">Distancia desde borrado de DTC (PID 31): %1$s</string>
+    <string name="km_nota_borrado">El PID 31 indica cuánto ha rodado la ECU desde que se borraron los códigos. Ayuda a fechar el evento, pero un borrado reciente o una ECU sustituida cambia esa referencia; no prueba adulteración por sí solo.</string>
+    <string name="km_obd_sin_dato">Sin dato de odómetro en esta ECU: no se puede cotejar.</string>
+    <string name="km_tablero_sin_dato">Escribe el kilómetro que marca el tablero antes de verificar.</string>
+    <string name="km_coincide">coincide dentro de 50 km</string>
+    <string name="km_difiere">difiere: revisar posible manipulación o fuentes distintas</string>
+    <string name="km_resultado">OBD %1$s km · tablero (manual) %2$s km · Δ %3$s km · %4$s</string>
+    <string name="log_km_action">Cotejo de kilometraje</string>
     <string-array name="iny_pasos">
         <item>Confirmar DTC y guardar freeze frame</item>
         <item>Revisar bujías y bobinas (chispa en los 4 cilindros)</item>

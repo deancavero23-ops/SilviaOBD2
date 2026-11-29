@@ -298,6 +298,26 @@ Procedura manuale: seguire l’ordine di accensione del costruttore.</string>
     <string name="log_iny_action">Prova iniettori</string>
     <string name="iny_registrado">Prova iniettori registrata nel log</string>
     <string name="note_iny_check">Guida con lampada noid/fase e multimetro. L’ELM327 non può tagliare gli iniettori né misurarne la corrente.</string>
+    <string name="btn_leer_cilindros">Leggi cilindri (Mode 06)</string>
+    <string name="cil_titulo">Cilindri in diretta · contatori misfire (OBD reale)</string>
+    <string name="cil_sin_lectura">Nessuna lettura cilindri. Tocca “Leggi cilindri (Mode 06)”.</string>
+    <string name="cil_leido">Lettura cilindri: %1$s</string>
+    <string name="cil_real">dati reali dalla ECU</string>
+    <string name="cil_demo">modalità demo (non reale)</string>
+    <string name="cil_nota">L’OBD2 standard fornisce contatori di misfire per cilindro, non miscela ricca/povera per cilindro: STFT/LTFT sono per banca. «+N dalla lettura precedente» segnala misfire intermittenti. Silvia non inventa valori e non taglia gli iniettori.</string>
+    <string name="btn_leer_odometro">Leggi odometro OBD</string>
+    <string name="km_leyendo">Lettura odometro OBD…</string>
+    <string name="btn_verificar_km">Verifica chilometraggio</string>
+    <string name="km_sin_verificar">Non verificato: leggi l’OBD e inserisci i km del quadro.</string>
+    <string name="km_nota_verificacion">Confronto indicativo: il PID A6 è la distanza dichiarata dalla ECU, non una prova forense. Il valore del quadro viene inserito a mano e Silvia non lo modifica. Se differiscono, controlla storico manutenzione, fatture e report del costruttore.</string>
+    <string name="label_distancia_borrado">Distanza dalla cancellazione DTC (PID 31): %1$s</string>
+    <string name="km_nota_borrado">Il PID 31 indica quanti km la ECU ha percorso dopo la cancellazione dei codici. Aiuta a datare l’evento, ma una cancellazione recente o una ECU sostituita cambia il riferimento: da solo non dimostra manomissione.</string>
+    <string name="km_obd_sin_dato">Nessun dato odometro su questa ECU: confronto impossibile.</string>
+    <string name="km_tablero_sin_dato">Inserisci il chilometraggio del quadro prima di verificare.</string>
+    <string name="km_coincide">corrisponde entro 50 km</string>
+    <string name="km_difiere">differisce: verificare possibile manomissione o fonti diverse</string>
+    <string name="km_resultado">OBD %1$s km · quadro (manuale) %2$s km · Δ %3$s km · %4$s</string>
+    <string name="log_km_action">Confronto chilometraggio</string>
     <string-array name="iny_pasos">
         <item>Conferma DTC e salva freeze frame</item>
         <item>Controlla candele e bobine (scintilla sui 4 cilindri)</item>

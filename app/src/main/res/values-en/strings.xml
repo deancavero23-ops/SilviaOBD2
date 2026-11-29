@@ -298,6 +298,26 @@ Manual assistant: follow the manufacturer firing order.</string>
     <string name="log_iny_action">Injector test</string>
     <string name="iny_registrado">Injector test recorded in log</string>
     <string name="note_iny_check">Guide using a noid/timing light and multimeter. The ELM327 cannot cut injectors or measure their current.</string>
+    <string name="btn_leer_cilindros">Read cylinders (Mode 06)</string>
+    <string name="cil_titulo">Live cylinders · misfire counters (real OBD)</string>
+    <string name="cil_sin_lectura">No cylinder reading yet. Tap “Read cylinders (Mode 06)”.</string>
+    <string name="cil_leido">Cylinder reading: %1$s</string>
+    <string name="cil_real">real data from the ECU</string>
+    <string name="cil_demo">demo mode (not real)</string>
+    <string name="cil_nota">Standard OBD2 exposes misfire counters per cylinder, not rich/lean mixture per cylinder: STFT/LTFT are bank-wide. “+N since previous reading” reveals intermittent misfires. Silvia invents no values and cannot cut injectors.</string>
+    <string name="btn_leer_odometro">Read OBD odometer</string>
+    <string name="km_leyendo">Reading OBD odometer…</string>
+    <string name="btn_verificar_km">Check mileage</string>
+    <string name="km_sin_verificar">Not checked: read the OBD and enter the dashboard km.</string>
+    <string name="km_nota_verificacion">Indicative cross-check: PID A6 is the distance reported by the ECU, not forensic proof. The dashboard value is entered manually and Silvia never changes it. If they differ, review service history, invoices and a manufacturer report.</string>
+    <string name="label_distancia_borrado">Distance since DTC clear (PID 31): %1$s</string>
+    <string name="km_nota_borrado">PID 31 shows how far the ECU has driven since codes were cleared. It helps date the event, but a recent clear or a replaced ECU changes that reference; by itself it does not prove tampering.</string>
+    <string name="km_obd_sin_dato">No odometer data on this ECU: cannot cross-check.</string>
+    <string name="km_tablero_sin_dato">Enter the dashboard mileage before checking.</string>
+    <string name="km_coincide">matches within 50 km</string>
+    <string name="km_difiere">differs: check possible tampering or different sources</string>
+    <string name="km_resultado">OBD %1$s km · dashboard (manual) %2$s km · Δ %3$s km · %4$s</string>
+    <string name="log_km_action">Mileage cross-check</string>
     <string-array name="iny_pasos">
         <item>Confirm DTC and save freeze frame</item>
         <item>Inspect plugs and coils (spark on all 4 cylinders)</item>

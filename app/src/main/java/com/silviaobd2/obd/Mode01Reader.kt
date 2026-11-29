@@ -18,7 +18,7 @@ class Mode01Reader(
         /** PID que ya tienen una métrica propia y no se duplican en la lista extendida. */
         val BASE = setOf(
             0x04, 0x05, 0x06, 0x07, 0x0C, 0x0D, 0x11, 0x2F,
-            0x42, 0x10, 0x14, 0x5E, 0x5C, 0xA6
+            0x42, 0x10, 0x14, 0x5E, 0x5C, 0x31, 0xA6
         )
     }
 
@@ -61,6 +61,7 @@ class Mode01Reader(
         val o2 = byteA(v[0x14])?.div(200.0)
         val caudal = wordAB(v[0x5E])?.let { it * 0.01 }
         val aceite = byteA(v[0x5C])?.minus(40.0)
+        val desdeBorrado = wordAB(v[0x31])?.toDouble()
         val odometro = dword(v[0xA6])?.div(10.0)
 
         // Derivado: potencia estimada desde MAF, con rendimiento ajustable (28 % por defecto).
@@ -94,6 +95,9 @@ class Mode01Reader(
                 MetricSource.OBD, Umbrales.nivel("fuelrate", caudal)),
             Metric("aceite", "Aceite motor", aceite?.let { entero(it) + " °C" } ?: sinDato,
                 MetricSource.OBD, Umbrales.nivel("aceite", aceite)),
+            Metric("distanciaBorrado", "Distancia desde borrado DTC",
+                desdeBorrado?.let { entero(it) + " km" } ?: sinDato,
+                MetricSource.OBD, AlertLevel.UNKNOWN),
             Metric("odometro", "Odómetro OBD", odometro?.let { dec(it) + " km" } ?: sinDato,
                 MetricSource.OBD, AlertLevel.UNKNOWN),
             Metric("power", "Potencia (MAF)", potencia?.let { dec(it) + " kW" } ?: sinDato,

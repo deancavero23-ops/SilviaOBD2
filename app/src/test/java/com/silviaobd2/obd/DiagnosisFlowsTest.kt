@@ -40,6 +40,26 @@ class DiagnosisFlowsTest {
     }
 
     @Test
+    fun cilindrosUsanSoloContadoresMode06Reales() {
+        val resultados = listOf(
+            Mode06Result(1, 1, 42, 0, 255),
+            Mode06Result(1, 2, 0, 0, 20),
+            Mode06Result(1, 3, 25, 0, 20)
+        )
+        val lecturas = Cilindros.desdeMode06(resultados, mapOf(1 to 40, 2 to 0))
+
+        assertEquals(4, lecturas.size)
+        assertEquals(2, lecturas[0].delta)
+        assertEquals(AlertLevel.WARN, lecturas[0].nivel)
+        assertEquals(0, lecturas[1].fallos)
+        assertEquals(AlertLevel.OK, lecturas[1].nivel)
+        assertEquals(AlertLevel.CRIT, lecturas[2].nivel)
+        assertEquals(AlertLevel.UNKNOWN, lecturas[3].nivel)
+        assertTrue(Cilindros.formato(lecturas, "sin dato").contains("Cil 4: sin dato"))
+        assertTrue(Cilindros.formato(lecturas, "sin dato").contains("+2"))
+    }
+
+    @Test
     fun referenciasSeComparanConTolerancia() {
         val referencias = Referencias("rpm=2000;stft=5.0")
         assertEquals(2000.0, referencias.valor("rpm")!!, 0.001)
@@ -53,7 +73,9 @@ class DiagnosisFlowsTest {
         val lejos = ComparadorReferencia.comparar("rpm", 2300.0, 2000.0, AlertLevel.OK)
         assertFalse(lejos.dentro)
         val trim = ComparadorReferencia.comparar("stft", 8.0, 5.0, AlertLevel.OK)
-        assertTrue(trim.dentro)
+        assertFalse(trim.dentro)
+        val trimCerca = ComparadorReferencia.comparar("stft", 6.5, 5.0, AlertLevel.OK)
+        assertTrue(trimCerca.dentro)
         val critico = ComparadorReferencia.comparar("coolant", 91.0, 90.0, AlertLevel.CRIT)
         assertFalse(critico.dentro)
     }

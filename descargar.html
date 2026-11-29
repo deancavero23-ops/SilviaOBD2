@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Silvia OBD2 · descarga v0.3.5 firmada</title>
+  <title>Silvia OBD2 · descarga v0.3.6 firmada</title>
   <style>
     :root {
       --fondo: #0B0B0C;
@@ -81,36 +81,40 @@
 <body>
   <main>
     <h1>Silvia OBD2</h1>
-    <p class="sub">Diagnóstico OBD2 universal · no afiliado a Nissan · v0.3.5 firmada con sensores completos, emisiones y demo de alertas</p>
+    <p class="sub">Diagnóstico OBD2 universal · no afiliado a Nissan · v0.3.6 firmada: DTC con cabeceras CAN, causas tiqueables, asistente de inyectores, ECU CVT y comparación en vivo</p>
 
     <section class="card">
       <div class="qr-wrap">
-        <img src="assets/qr-descarga-v0.3.5.png" alt="QR de descarga de Silvia OBD2 v0.3.5">
+        <img src="assets/qr-descarga-v0.3.6.png" alt="QR de descarga de Silvia OBD2 v0.3.6">
       </div>
       <p class="hint">Escanea con la cámara de tu Android o toca el botón.</p>
-      <a class="boton" href="https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.5/SilviaOBD2-0.3.5.apk">Descargar APK firmada v0.3.5</a>
+      <a class="boton" href="https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.6/SilviaOBD2-0.3.6.apk">Descargar APK firmada v0.3.6</a>
     </section>
 
     <section class="card">
       <strong>Instalación en el celular</strong>
       <ol>
-        <li>Descarga el archivo <code>SilviaOBD2-0.3.5.apk</code>.</li>
-        <li>Si ya tenías la v0.3.4 o anterior, instala encima: conserva la misma firma y no pierdes la bitácora.</li>
+        <li>Descarga el archivo <code>SilviaOBD2-0.3.6.apk</code>.</li>
+        <li>Si ya tenías la v0.3.5 o anterior, instala encima: conserva la misma firma, la bitácora y el historial de soluciones.</li>
         <li>Si el navegador pide permiso, activa «Instalar aplicaciones desconocidas» solo para ese navegador.</li>
         <li>Abre Silvia OBD2 y entra en <strong>Configuración</strong>.</li>
         <li>Cierra Car Scanner con <strong>Forzar detención</strong>: el adaptador atiende una sola conexión.</li>
         <li>Vincula tu adaptador <strong>ELM327 BLE (bluethoo le 4.0)</strong> en Android, toca «↻ Buscar dispositivos BLE» y elige el adaptador.</li>
-        <li>Toca «▶ Probar adaptador (ATZ)» y después, en <strong>9. ECU/VIN</strong>, «▶ Escanear con Bluetooth» para capturar los sensores reales.</li>
-        <li>En <strong>3. Todos los sensores</strong> compara con Car Scanner; lo que tu ECU no declare dice <strong>sin dato en esta ECU</strong>.</li>
-        <li>En <strong>8. Configuración</strong> activa la <strong>demo fuera de rango</strong> sin coche para ver colores, voz y vibración.</li>
+        <li>Toca «▶ Probar adaptador (ATZ)» y después, en <strong>Ver códigos de error o falla</strong>, «▶ Escanear con Bluetooth». Busca P0171 con su descripción y estado.</li>
+        <li>Toca «Ver causas de P0171», marca la causa confirmada y guarda la solución: queda en bitácora y en el historial.</li>
+        <li>En <strong>ECU/VIN</strong> revisa las ECU que respondieron y el estado de la TCM de la caja CVT.</li>
+        <li>En <strong>Inyectores</strong> usa el asistente manual de 10 pasos y registra la prueba. Toca «Leer cilindros (Mode 06)» para ver los contadores reales de fallo por cilindro y la subida entre lecturas; la mezcla rica/pobre por cilindro no existe en OBD2 estándar y se marca como sin dato.</li>
+        <li>En <strong>Datos en vivo</strong> toca «Comparar con Car Scanner», escribe los valores vistos allí y comprueba el aviso dentro/fuera de parámetro. El adaptador atiende una sola conexión: la referencia es manual, no una lectura simultánea.</li>
+        <li>En <strong>Kilometraje</strong> pulsa «Leer odómetro OBD», revisa la distancia desde borrado de DTC (PID 31), escribe el km de tu tablero y pulsa «Verificar kilometraje». Es un cotejo orientativo guardado en bitácora, no una prueba forense; Silvia nunca modifica el odómetro.</li>
+        <li>En <strong>Configuración</strong> activa la <strong>demo fuera de rango</strong> sin coche para ver colores, voz y vibración.</li>
       </ol>
-      <p class="aviso">Incluye 17 pantallas + menú, Bluetooth SPP/BLE y WiFi/TCP reales. En v0.3.5 hay sensores declarados por la ECU, Mode 06 con valor/mín/máx y demo de alertas; en v0.3.4 hay capacidades reales de la ECU, A/C y comprobación de inyectores; en v0.3.3 hay consulta PID individual; en v0.3.2 hay tablero de relojes digitales y voz según idioma; en v0.3.0 hay modos Auto/SPP/BLE/WiFi. Aún falta cotejar VIN/códigos en el coche.</p>
+      <p class="aviso">Incluye 17 pantallas + menú, Bluetooth SPP/BLE y WiFi/TCP reales. v0.3.6 corrige la lectura de DTC con respuestas CAN/ISO-TP, añade Mode 07, enlaza cada código con causas tiqueables e historial, asistente de inyectores, verificación OBD de la TCM y comparación de datos en vivo. Hereda sensores declarados por la ECU, Mode 06 con valor/mín/máx y demo de alertas. ATF/presión/adaptaciones de la CVT requieren PID propietario: se muestran como «sin dato en esta ECU». Aún falta cotejar VIN/códigos en el coche.</p>
     </section>
 
     <section class="card">
       <strong>Verificación</strong>
-      <code>SHA-256 BC1C2C4F805C1AEFDA4F49D7C3ABFB9CC12247B63FE163B1ACE2179D1ACE65EB</code>
-      <p class="pie">CI 46114656111 · 28/28 pruebas · firma v2 · RSA 2048 · CN=Silvia OBD2</p>
+      <code>SHA-256 PENDIENTE_CI</code>
+      <p class="pie">CI PENDIENTE_CI · 36/36 pruebas · firma v2 · RSA 2048 · CN=Silvia OBD2</p>
     </section>
   </main>
 </body>

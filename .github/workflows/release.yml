@@ -58,6 +58,17 @@ jobs:
         if: failure()
         run: |
           find app/build/test-results -name '*.xml' -print -exec sed -n '1,160p' {} \;
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+          for archivo in glob.glob('app/build/test-results/**/*.xml', recursive=True):
+              raiz = ET.parse(archivo).getroot()
+              for caso in raiz.iter('testcase'):
+                  fallo = caso.find('failure')
+                  if fallo is not None:
+                      mensaje = (fallo.get('message') or '').replace('\n', ' ')
+                      print(f"::error::{caso.get('classname')}.{caso.get('name')}: {mensaje}")
+          PY
 
       - name: Build signed APK
         env:
@@ -99,6 +110,8 @@ jobs:
             - Inyectores: además de contadores Mode 06 y DTC P03xx, hay un asistente manual de 10 pasos con ○ / ✓ / ✗ y registro en bitácora. Sigue siendo solo lectura y guía: el ELM327 no corta inyectores.
             - ECU de la caja CVT: la pantalla ECU/VIN muestra qué direcciones OBD respondieron (7E8 motor, 7E9 TCM si aplica) y si hay dato de TCM. ATF, presión y adaptaciones siguen marcados "sin dato en esta ECU" porque requieren PID propietario; Silvia no los inventa ni modifica.
             - Datos en vivo con comparación: botón "Comparar con Car Scanner" para escribir los valores que ves en el otro escáner. Cada fila muestra Ref, delta y dentro/fuera de parámetro, y el tablero resume cuántos quedan fuera. El adaptador solo atiende una conexión, por eso la referencia es manual y nunca se presenta como lectura directa de Car Scanner.
+            - Cilindros en vivo: "Leer cilindros (Mode 06)" consulta MID 01 / TID 01-04 y muestra los contadores REALES de fallo de encendido de cada cilindro, con "+N desde la lectura anterior" para detectar fallos intermitentes. OBD2 estándar NO da mezcla rica/pobre por cilindro (STFT/LTFT son por banco), así que Silvia no inventa ese dato y lo dice explícitamente. Si la ECU no expone los TID: "sin dato en esta ECU".
+            - Kilometraje: "Leer odómetro OBD" consulta el PID 01 A6 y "Verificar kilometraje" lo coteja con el km que TÚ escribes del tablero (manual), con tolerancia de 50 km y registro en bitácora. También muestra la distancia desde el último borrado de DTC (PID 31) para fechar el evento. Es una comprobación orientativa, no una prueba forense: un ECU puede haberse sustituido o reprogramado y Silvia nunca modifica el odómetro. Si difieren, el aviso dice "revisar posible manipulación o fuentes distintas", nunca afirma que fue adulterado.
 
             Heredado de v0.3.5: PID declarados por la ECU en 0100/0120/0140/0160, Mode 06 con valor/mín/máx, demo fuera de rango, "sin dato" nunca resume como "todo correcto", Bluetooth SPP/BLE/WiFi, 17 pantallas + menú, 1-5 Hz, umbrales, voz es/it/en sin emoji, sin anuncios ni telemetría.
 
@@ -108,7 +121,9 @@ jobs:
             3. Entra en "Ver códigos de error o falla" y pulsa "Escanear con Bluetooth". Busca P0171 con su descripción y estado.
             4. Toca "Ver causas de P0171", marca la causa confirmada y guarda la solución; comprueba el historial y la bitácora.
             5. En "ECU/VIN" revisa las ECU que respondieron y el estado de la TCM. En "Inyectores" usa el asistente manual y registra la prueba.
-            6. En "Datos en vivo" toca "Comparar con Car Scanner", escribe los valores vistos allí y comprueba el aviso dentro/fuera de parámetro.
+            6. En "Inyectores" toca "Leer cilindros (Mode 06)": verás fallos reales por cilindro y la subida entre lecturas. Repite después de conducir un rato para ver si el cilindro 3 vuelve a fallar de forma intermitente.
+            7. En "Datos en vivo" toca "Comparar con Car Scanner", escribe los valores vistos allí y comprueba el aviso dentro/fuera de parámetro.
+            8. En "Kilometraje" pulsa "Leer odómetro OBD", escribe el km real que marca tu tablero y pulsa "Verificar kilometraje". Guarda el resultado en bitácora; no es una prueba forense.
 
             Instalar sobre v0.1 a v0.3.5: conserva la firma, se actualiza como una app normal.
           files: app/build/outputs/apk/release/SilviaOBD2-0.3.6.apk

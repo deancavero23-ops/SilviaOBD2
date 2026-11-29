@@ -40,6 +40,8 @@ import android.widget.Toast
 import com.silviaobd2.obd.AlertLevel
 import com.silviaobd2.obd.Bitacora
 import com.silviaobd2.obd.BleElm327Transport
+import com.silviaobd2.obd.CilindroLectura
+import com.silviaobd2.obd.Cilindros
 import com.silviaobd2.obd.BluetoothElm327Transport
 import com.silviaobd2.obd.Comparacion
 import com.silviaobd2.obd.ComparadorReferencia
@@ -182,6 +184,10 @@ class MainActivity : Activity() {
     private lateinit var historial: HistorialSoluciones
     private lateinit var referencias: Referencias
     private var ultimoSnap: LiveSnapshot? = null
+    private var lecturasCilindros: List<CilindroLectura> = emptyList()
+    private var estadoCilindros: String = ""
+    private var odometroObd: String = LiveSnapshot.SIN_DATO
+    private var verificacionKm: String? = null
     private var ultimoNivel: AlertLevel? = null
     private val registros = mutableListOf<String>()
 
@@ -1055,11 +1061,43 @@ class MainActivity : Activity() {
 
     private fun pantallaKilometraje() {
         agregar("${s("label_vin")}: ${ultimoInforme?.vin ?: LiveSnapshot.SIN_DATO}", 14f, blanco, top = 12)
-        agregar(s("odometro_obd", metrica("odometro")), 15f, verde, true, 10)
+        val odometro = if (odometroObd == LiveSnapshot.SIN_DATO) {
+            metrica("odometro")
+        } else odometroObd
         agregar(
-            s("label_km_actual") + ": " + kmActual.ifBlank { LiveSnapshot.SIN_DATO },
+            s("odometro_obd", odometro),
+            15f,
+            if (odometro == LiveSnapshot.SIN_DATO) gris else verde,
+            true,
+            10
+        )
+        agregarBoton(s("btn_leer_odometro"), { leerOdometroObd() }, amarillo, fondo, 6)
+        val desdeBorrado = metrica("distanciaBorrado")
+        agregar(
+            s("label_distancia_borrado", desdeBorrado),
+            12f,
+            if (desdeBorrado == LiveSnapshot.SIN_DATO) gris else blanco,
+            top = 4
+        )
+        agregar(s("km_nota_borrado"), 11f, gris, top = 2)
+        agregar(
+            s("label_km_actual") + ": " +
+                if (kmActual.isBlank()) LiveSnapshot.SIN_DATO else "$kmActual km · MANUAL",
             14f, blanco, top = 8
         )
+        agregarBoton(s("btn_verificar_km"), { verificarKilometraje() }, verde, fondo, 6)
+        agregar(
+            verificacionKm ?: s("km_sin_verificar"),
+            13f,
+            when {
+                verificacionKm?.contains(s("km_coincide")) == true -> verde
+                verificacionKm?.contains(s("km_difiere")) == true -> rojo
+                else -> gris
+            },
+            true,
+            4
+        )
+        agregar(s("km_nota_verificacion"), 11f, gris, top = 6)
         agregar(
             s("label_km_servicio") + ": " +
                 if (kmServicio > 0) fmt(kmServicio.toDouble()) else LiveSnapshot.SIN_DATO,
@@ -1105,6 +1143,24 @@ class MainActivity : Activity() {
         }
         val vista = agregar(texto, 13f, blanco, top = 6)
         vista.typeface = Typeface.MONOSPACE
+
+        agregar(s("cil_titulo"), 13f, verde, true, 12)
+        val textoCilindros = if (lecturasCilindros.isEmpty()) {
+            s("cil_sin_lectura")
+        } else {
+            Cilindros.formato(lecturasCilindros, LiveSnapshot.SIN_DATO)
+        }
+        val vistaCilindros = agregar(textoCilindros, 13f, blanco, top = 6)
+        vistaCilindros.typeface = Typeface.MONOSPACE
+        vistaCilindros.setTextColor(when {
+            lecturasCilindros.any { it.nivel == AlertLevel.CRIT } -> rojo
+            lecturasCilindros.any { it.nivel == AlertLevel.WARN } -> amarillo
+            lecturasCilindros.isNotEmpty() -> verde
+            else -> gris
+        })
+        agregarBoton(s("btn_leer_cilindros"), { leerCilindros() }, amarillo, fondo, 6)
+        agregar(estadoCilindros, 11f, gris, top = 4)
+        agregar(s("cil_nota"), 11f, gris, top = 8)
 
         val codigos = ultimoInforme?.dtcs?.filter { it.code.startsWith("P03") }.orEmpty()
         agregar(s("iny_dtc_title"), 13f, verde, true, 12)
@@ -1269,6 +1325,111 @@ class MainActivity : Activity() {
         if (texto == LiveSnapshot.SIN_DATO) return null
         val limpio = texto.replace(".", "").replace(',', '.')
         return Regex("[0-9]+(?:\\.[0-9]+)?").find(limpio)?.value?.toDoubleOrNull()
+    }
+
+    // ---------- Cilindros y cotejo de kilometraje ----------
+
+    /** Mode 06, MID 01: contadores reales de fallo por cilindro. Nunca mezcla por cilindro. */
+    private fun leerCilindros() {
+        val real = synchronized(bloqueo) { modoReal && transporteReal != null }
+        estadoCilindros = s("status_scanning")
+        refrescarPantalla()
+
+        Thread {
+            var demo: SimulatedTransport? = null
+            try {
+                val transporte: ObdTransport = if (real) {
+                    synchronized(bloqueo) {
+                        transporteReal ?: throw ObdException("Adaptador desconectado")
+                    }
+                } else {
+                    SimulatedTransport(demoExtremo).also { demo = it }
+                }
+                val resultados = synchronized(bloqueo) {
+                    val protocolo = Elm327Protocol(transporte)
+                    protocolo.initialize()
+                    protocolo.readMode06().filter { it.mid == 1 && it.tid in 1..4 }
+                }
+                val anteriores = lecturasCilindros
+                    .associate { it.cilindro to it.fallos }
+                    .filter { it.value >= 0 }
+                lecturasCilindros = Cilindros.desdeMode06(resultados, anteriores)
+                estadoCilindros = s("cil_leido", s(if (real) "cil_real" else "cil_demo"))
+            } catch (e: Exception) {
+                estadoCilindros = s("status_error", e.message ?: e::class.java.simpleName)
+            } finally {
+                demo?.close()
+            }
+            runOnUiThread { refrescarPantalla() }
+        }.start()
+    }
+
+    /** PID 01 A6 es lo que informa la ECU; el valor del tablero lo escribe el usuario. */
+    private fun leerOdometroObd() {
+        val real = synchronized(bloqueo) { modoReal && transporteReal != null }
+        odometroObd = s("km_leyendo")
+        verificacionKm = null
+        refrescarPantalla()
+
+        Thread {
+            var demo: SimulatedTransport? = null
+            try {
+                val transporte: ObdTransport = if (real) {
+                    synchronized(bloqueo) {
+                        transporteReal ?: throw ObdException("Adaptador desconectado")
+                    }
+                } else {
+                    SimulatedTransport(demoExtremo).also { demo = it }
+                }
+                val snap = synchronized(bloqueo) {
+                    Mode01Reader(
+                        transporte,
+                        if (real) nombreModo() else "SIMULADO",
+                        null,
+                        0.28,
+                        ultimoInforme?.pidInfo
+                    ).readLive()
+                }
+                odometroObd = snap.metrics.firstOrNull { it.id == "odometro" }?.value
+                    ?: LiveSnapshot.SIN_DATO
+                ultimoSnap = snap
+            } catch (e: Exception) {
+                odometroObd = LiveSnapshot.SIN_DATO
+                verificacionKm = s("status_error", e.message ?: e::class.java.simpleName)
+            } finally {
+                demo?.close()
+            }
+            runOnUiThread { refrescarPantalla() }
+        }.start()
+    }
+
+    private fun verificarKilometraje() {
+        val textoObd = if (odometroObd == LiveSnapshot.SIN_DATO) {
+            metrica("odometro")
+        } else odometroObd
+        val obd = numeroDeTexto(textoObd)
+        val tablero = numeroDeTexto(kmActual)
+        val vin = ultimoInforme?.vin ?: LiveSnapshot.SIN_DATO
+
+        verificacionKm = when {
+            obd == null -> s("km_obd_sin_dato")
+            tablero == null -> s("km_tablero_sin_dato")
+            else -> {
+                val diferencia = kotlin.math.abs(obd - tablero)
+                val estado = if (diferencia <= 50) s("km_coincide") else s("km_difiere")
+                val detalle = s(
+                    "km_resultado",
+                    fmtCmp(obd),
+                    fmtCmp(tablero),
+                    fmtCmp(diferencia),
+                    estado
+                )
+                bitacora.registrar(s("log_km_action"), listOf(vin), detalle)
+                guardarBitacora()
+                detalle
+            }
+        }
+        refrescarPantalla()
     }
 
     // ---------- Comparación con valores de referencia ----------

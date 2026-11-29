@@ -36,7 +36,7 @@ class SimulatedTransport(
             "03" -> if (canFrames) {
                 "7E8 06 43 03 01 01 71 04 55\r\n7E9 06 43 01 71 00 00 00 00\r>"
             } else "43 03 01 01 71 04 55 00 00\r>"
-            "07" -> if (canFrames) "7E8 06 47 04 20 00 00 00 00\r" else "NO DATA\r>"
+            "07" -> if (canFrames) "7E8 08 47 01 71 04 20 00 00 00 00\r" else "NO DATA\r>"
             "02" -> "42 04 61 05 80 0C 21 70 0D 40 11 36 2F 73 42 37 14\r>"
             "06" -> if (extremo) modo06Extremo() else modo06Normal()
             "04" -> "44\r>"
@@ -54,7 +54,7 @@ class SimulatedTransport(
     private fun paqueteNormal(): String =
         "41 04 4D 41 05 80 41 06 88 41 07 94 41 0C 21 70 41 0D 40 41 0F 46 " +
             "41 11 36 41 10 01 E0 41 14 2A 41 2F 73 41 42 37 14 41 5E 02 BC " +
-            "41 5C 7E 41 A6 00 0A FC 58\r>"
+            "41 5C 7E 41 31 03 E8 41 A6 00 0A FC 58\r>"
 
     /** Valores deliberadamente fuera de rango: agua 150 °C, RPM 6800, voltaje 10,8 V, LTFT +25 %. */
     private fun paqueteExtremo(): String = construir(
