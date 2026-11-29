@@ -8,6 +8,7 @@ import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -19,6 +20,7 @@ import android.graphics.drawable.GradientDrawable
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -713,6 +715,9 @@ class MainActivity : Activity() {
                         codigoTecnico = dtc.code
                         mostrarPantalla("tecnico")
                     }, amarillo, fondo, 2)
+                    agregarBoton(s("btn_buscar_info_dtc", dtc.code), {
+                        abrirBusquedaDtc(dtc.code)
+                    }, gris, blanco, 2)
                 }
             }
             agregar(formatearReporte(informe), 12f, blanco, top = 12).typeface =
@@ -1238,6 +1243,17 @@ class MainActivity : Activity() {
         }, top = 8)
     }
 
+    private fun abrirBusquedaDtc(code: String) {
+        val seguro = code.filter { it.isLetterOrDigit() }.take(12)
+        val consulta = Uri.encode(s("query_buscar_dtc", seguro))
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://duckduckgo.com/?q=$consulta"))
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, s("toast_sin_navegador"), Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun pantallaTecnico() {
         val disponibles = ultimoInforme?.dtcs.orEmpty()
         val codigo = codigoTecnico?.takeIf { it != LiveSnapshot.SIN_DATO }
@@ -1274,6 +1290,8 @@ class MainActivity : Activity() {
         agregar(s("tech_codigo", codigo), 18f, rojo, true, 10)
         agregar(dtc?.description ?: DtcCatalog.describe(codigo), 14f, blanco, top = 4)
         agregar("${s("label_estado")}: ${dtc?.status ?: DtcStatus.CONFIRMADO}", 12f, amarillo, top = 4)
+        agregarBoton(s("btn_buscar_info_dtc", codigo), { abrirBusquedaDtc(codigo) }, amarillo, fondo, 8)
+        agregar(s("note_buscar_dtc"), 11f, gris, top = 4)
 
         agregar(s("tech_causas_titulo"), 13f, verde, true, 14)
         DtcCatalog.causas(codigo).forEachIndexed { indice, causa ->

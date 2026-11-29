@@ -330,4 +330,8 @@ Asistente manual: seguir orden de encendido del fabricante.</string>
         <item>No desconectar inyectores con motor caliente ni mucho tiempo</item>
         <item>No borrar el DTC hasta corregir la causa</item>
     </string-array>
+    <string name="btn_buscar_info_dtc">Buscar información de %1$s</string>
+    <string name="query_buscar_dtc">código de error %1$s causas posibles solución</string>
+    <string name="note_buscar_dtc">Abre una búsqueda en el navegador. Silvia no envía datos del coche ni diagnostica por internet.</string>
+    <string name="toast_sin_navegador">No hay navegador instalado</string>
 </resources>

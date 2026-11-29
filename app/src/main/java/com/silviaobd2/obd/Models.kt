@@ -119,6 +119,7 @@ object DtcCatalog {
         "P0302" to "Fallo de encendido cilindro 2",
         "P0303" to "Fallo de encendido cilindro 3",
         "P0304" to "Fallo de encendido cilindro 4",
+        "P0101" to "Flujo de masa de aire (MAF) fuera de rango",
         "P0171" to "Mezcla pobre B1",
         "P0172" to "Mezcla rica B1",
         "P0420" to "Eficiencia del catalizador B1 por debajo del umbral",
@@ -130,6 +131,14 @@ object DtcCatalog {
 
     /** Causas orientativas que se pueden marcar una a una en el modo técnico. */
     fun causas(code: String): List<String> = when {
+        code == "P0101" -> listOf(
+            "Sensor MAF sucio o con la rejilla obstruida",
+            "MAF desconectado o con el conector suelto",
+            "Filtro de aire obstruido o mal colocado",
+            "Fuga de vacío o toma de aire sin sellar después del MAF",
+            "Arnés del MAF con humedad, óxido o masa defectuosa",
+            "Admisión modificada o sensor MAF no compatible con el motor"
+        )
         code == "P0171" || code == "P0172" -> listOf(
             "Fuga de vacío / manguera suelta",
             "MAF sucio o mal conectado",

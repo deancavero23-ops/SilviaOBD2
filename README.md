@@ -4,9 +4,15 @@
 
 Sustituye al borrador `Lince Auto`. La marca pasa a ser **Silvia OBD2**, con escudo y letra **S**.
 
-## Estado actual · v0.3.6
+## Estado actual · v0.3.7
 
-- **APK firmada lista para instalar:** [SilviaOBD2-0.3.6.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.6/SilviaOBD2-0.3.6.apk) · Release [`v0.3.6`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.6). SHA-256 `AF78C942E1E8F6036AEFA73A0CFFBC4BD2705B02D7321D57515429B45BCC9948`.
+- **APK firmada lista para instalar:** [SilviaOBD2-0.3.7.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.7/SilviaOBD2-0.3.7.apk) · Release [`v0.3.7`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.7). SHA-256 `PENDIENTE` (se actualiza al publicar).
+- En v0.3.7 **P0101** ya tiene descripción y 6 causas posibles marcables, y cada DTC incluye **«Buscar información de <código>»**: abre una búsqueda en el navegador sin enviar VIN, lecturas OBD ni datos del coche. Los textos nuevos están en es/en/it.
+- Hereda todo lo de v0.3.6, que sigue disponible en [su Release](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.6) (SHA-256 `AF78C942E1E8F6036AEFA73A0CFFBC4BD2705B02D7321D57515429B45BCC9948`).
+
+## Historial · v0.3.6
+
+- **APK:** [SilviaOBD2-0.3.6.apk](https://github.com/deancavero23-ops/SilviaOBD2/releases/download/v0.3.6/SilviaOBD2-0.3.6.apk) · Release [`v0.3.6`](https://github.com/deancavero23-ops/SilviaOBD2/releases/tag/v0.3.6).
 - Incluye menú completo de 18 secciones, Bluetooth SPP, BLE y WiFi/TCP reales, Mode 01/02/03/04/06/07/09, voz Lia, vibración, umbrales, altitud GPS, CSV y bitácora.
 - En v0.3.6 se corrige la lectura de DTC con respuestas CAN reales (`7E8 06 43 …` e ISO-TP multi-frame), se añade Mode 07 con estado CONFIRMADO/PENDIENTE, cada DTC enlaza con causas tiqueables y un historial de soluciones, el asistente de inyectores registra resultados, la pantalla ECU/VIN muestra las ECU que respondieron (incluida TCM si aplica) y los datos en vivo permiten **comparar con valores de Car Scanner escritos a mano** con aviso dentro/fuera de parámetro.
 - También en v0.3.6: **cilindros en vivo** con contadores reales de fallo de encendido (Mode 06 MID 01 / TID 01‑04) y delta entre lecturas para ver fallos intermitentes; **no hay mezcla rica/pobre por cilindro** en OBD2 estándar (STFT/LTFT son por banco), así que se indica en vez de inventarla. El **cotejo de kilometraje** compara el PID A6 de la ECU con el km del tablero introducido manualmente, con aviso si difieren más de 50 km y registro en bitácora; también muestra la distancia desde el borrado de DTC (PID 31) para fechar el evento. Es orientativo, no forense, y nunca modifica el odómetro.

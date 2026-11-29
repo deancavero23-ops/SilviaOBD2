@@ -18,6 +18,15 @@ class DiagnosisFlowsTest {
     }
 
     @Test
+    fun p0101TieneCausasMarcables() {
+        val causas = DtcCatalog.causas("P0101")
+        assertEquals(6, causas.size)
+        assertTrue(causas.any { it.contains("MAF") })
+        assertTrue(causas.any { it.contains("Filtro de aire") })
+        assertTrue(DtcCatalog.describe("P0101").contains("MAF"))
+    }
+
+    @Test
     fun nombreEcuNoInventaFabricante() {
         assertEquals("ECU motor / PCM", DtcCatalog.nombreEcu("7E8"))
         assertEquals("TCM / caja (si responde OBD)", DtcCatalog.nombreEcu("7E9"))

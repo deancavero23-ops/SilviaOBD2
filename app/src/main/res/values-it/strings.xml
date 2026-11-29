@@ -330,4 +330,8 @@ Procedura manuale: seguire l’ordine di accensione del costruttore.</string>
         <item>Non scollegare iniettori a motore caldo né per molto tempo</item>
         <item>Non cancellare il DTC finché la causa non è risolta</item>
     </string-array>
+    <string name="btn_buscar_info_dtc">Cerca informazioni su %1$s</string>
+    <string name="query_buscar_dtc">codice errore %1$s cause possibili soluzione</string>
+    <string name="note_buscar_dtc">Apre una ricerca nel browser. Silvia non invia dati del veicolo e non diagnostica su internet.</string>
+    <string name="toast_sin_navegador">Nessun browser installato</string>
 </resources>

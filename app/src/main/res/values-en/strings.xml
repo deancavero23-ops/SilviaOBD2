@@ -330,4 +330,8 @@ Manual assistant: follow the manufacturer firing order.</string>
         <item>Do not disconnect injectors with a hot engine or for long</item>
         <item>Do not clear the DTC until the cause is fixed</item>
     </string-array>
+    <string name="btn_buscar_info_dtc">Search info for %1$s</string>
+    <string name="query_buscar_dtc">error code %1$s possible causes fix</string>
+    <string name="note_buscar_dtc">Opens a web search in the browser. Silvia sends no vehicle data and does not diagnose over the internet.</string>
+    <string name="toast_sin_navegador">No browser installed</string>
 </resources>
